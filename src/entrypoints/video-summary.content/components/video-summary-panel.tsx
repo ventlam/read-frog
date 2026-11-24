@@ -5,7 +5,7 @@ import { copyText } from "@/utils/clipboard"
 import { getLLMProvidersConfig } from "@/utils/config/helpers"
 import { sendMessage } from "@/utils/message"
 import { getOutputLanguage } from "@/utils/skim-language"
-import { estimateDuration, fetchTranscript, getVideoTitle, parseTimestamp, sliceTranscript, transcriptForModel, transcriptToText } from "../transcript"
+import { chunkTranscript, estimateDuration, fetchTranscript, formatTimestamp, getVideoTitle, parseTimestamp, timedTranscript, transcriptForModel, transcriptToText } from "../transcript"
 
 interface Props {
   config: Config
@@ -129,6 +129,71 @@ Rules:
   - summary: 2-3 sentence overview of this act's content
   - sections: 3-5 sub-sections, each with its own timestamp range, title, and 2-3 sentence summary with specific details (names, data, arguments mentioned)
 - highlights: 5-8 memorable direct quotes from the speaker, exact words. Pick the ones with the most insight or personality.`
+}
+
+const CHUNK_CONCURRENCY = 6
+
+const CHUNK_SCHEMA = {
+  type: "object" as const,
+  properties: {
+    title: { type: "string", description: "Short descriptive title of this part" },
+    summary: { type: "string", description: "1-2 sentence gist of this part" },
+    keyPoints: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          timestamp: { type: "string", description: "Time copied from the nearest [mm:ss] marker" },
+          text: { type: "string", description: "Detailed point with specific names, data, arguments" },
+        },
+        required: ["timestamp", "text"],
+      },
+      description: "3-6 detailed points, each with a timestamp and specific content",
+    },
+    quotes: { type: "array", items: { type: "string" }, description: "0-2 memorable direct quotes, exact words" },
+  },
+  required: ["title", "summary", "keyPoints", "quotes"],
+}
+
+const OVERVIEW_SCHEMA = {
+  type: "object" as const,
+  properties: {
+    tldr: { type: "string", description: "3-5 sentence overview of the entire video" },
+    takeaways: { type: "array", items: { type: "string" }, description: "5-8 key conclusions spanning the whole video, in video order" },
+    highlights: { type: "array", items: { type: "string" }, description: "5-8 quotes copied verbatim from the candidate list" },
+  },
+  required: ["tldr", "takeaways", "highlights"],
+}
+
+interface ChunkResult {
+  title: string
+  summary: string
+  keyPoints: ChapterKeyPoint[]
+  quotes: string[]
+}
+
+function parseJsonObject<T>(text: string): T {
+  return JSON.parse(text.replace(/^[^{]*/, "").replace(/[^}]*$/, ""))
+}
+
+async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const results: R[] = []
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++
+      results[i] = await fn(items[i], i)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return results
+}
+
+// Sample across the list, keeping first and last, so fallbacks are not biased to the opening.
+function pickEvenly<T>(items: T[], n: number): T[] {
+  if (items.length <= n)
+    return items
+  return Array.from({ length: n }, (_, i) => items[Math.round(i * (items.length - 1) / (n - 1))])
 }
 
 function SkimMark({ size = 18, color = "currentColor" }: { size?: number, color?: string }) {
@@ -340,6 +405,7 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
   const [closed, setClosed] = useState(false)
   const [durationMin, setDurationMin] = useState(0)
   const [expandedActs, setExpandedActs] = useState<Record<number, boolean>>({})
+  const [loadingText, setLoadingText] = useState("")
   const requestedRef = useRef<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const genRef = useRef(0)
@@ -354,6 +420,7 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
     requestedRef.current = videoId
     setErrorMessage("")
     setData(null)
+    setLoadingText("")
     setStatus("loading")
     if (!force)
       setTab("summary")
@@ -381,7 +448,6 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
           return
         }
         setTranscriptText(fullTranscript)
-        const transcript = transcriptForModel(fullTranscript)
 
         const dur = estimateDuration(segments)
         setDurationMin(dur)
@@ -390,8 +456,8 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
           throw new Error("请先在 Skim AI 设置中配置 AI 服务。你仍可查看和复制字幕全文。")
 
         const summaryData = dur > 15
-          ? await twoPassGenerate(providerId, title, transcript, segments, dur, gen)
-          : await singlePassGenerate(providerId, title, transcript, dur)
+          ? await mapReduceGenerate(providerId, title, segments, dur)
+          : await singlePassGenerate(providerId, title, transcriptForModel(timedTranscript(segments)), dur)
 
         if (gen !== genRef.current)
           return
@@ -414,7 +480,7 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
         const resp = await sendMessage("backgroundGenerateObject", {
           providerId, schemaName: "VideoSummary", schemaDescription: "Structured summary of a YouTube video",
           schema, system,
-          prompt: `Title: ${title}\n\nTranscript:\n${transcript}\n\nIMPORTANT: You MUST write ALL output in ${outputLang}.`,
+          prompt: `Title: ${title}\n\nTranscript (each line starts with a [mm:ss] timestamp):\n${transcript}\n\nIMPORTANT: You MUST write ALL output in ${outputLang}.`,
           temperature: 0.3,
         })
         return resp.object as unknown as SummaryData
@@ -425,156 +491,120 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
         const textResp = await sendMessage("backgroundGenerateText", {
           providerId,
           system: `You are Skim AI. Always respond in ${outputLang}. Return ONLY valid JSON.`,
-          prompt: `${system}\n\nTitle: ${title}\nTranscript:\n${transcript}\n\nReturn JSON: {"tldr":"...","chapters":[{"timestamp":"00:00 - 03:20","title":"...","summary":"..."}],"highlights":["..."]}\nIMPORTANT: ALL output in ${outputLang}.`,
+          prompt: `${system}\n\nTitle: ${title}\nTranscript (each line starts with a [mm:ss] timestamp):\n${transcript}\n\nReturn JSON: {"tldr":"...","chapters":[{"timestamp":"00:00 - 03:20","title":"...","summary":"..."}],"highlights":["..."]}\nIMPORTANT: ALL output in ${outputLang}.`,
           temperature: 0.3,
         })
-        return JSON.parse(textResp.text.replace(/^[^{]*/, "").replace(/[^}]*$/, ""))
+        return parseJsonObject(textResp.text)
       }
     }
 
-    async function twoPassGenerate(providerId: string, title: string, transcript: string, rawSegments: TranscriptSegment[], dur: number, gen: number): Promise<SummaryData> {
-      // === Pass 1: Structure discovery ===
-      const pass1Schema = {
-        type: "object" as const,
-        properties: {
-          tldr: { type: "string", description: "2-3 sentence overview" },
-          segments: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                start: { type: "string", description: "Start time like 00:00 or 01:15:00" },
-                end: { type: "string", description: "End time" },
-                title: { type: "string", description: "Short topic title" },
-              },
-              required: ["start", "end", "title"],
-            },
-          },
-          highlights: { type: "array", items: { type: "string" }, description: "5-8 memorable direct quotes, exact words" },
-        },
-        required: ["tldr", "segments", "highlights"],
-      }
-
-      let pass1: { tldr: string, segments: { start: string, end: string, title: string }[], highlights: string[] }
-
+    async function generateJson<T>(providerId: string, req: { schemaName: string, schema: Record<string, unknown>, system: string, prompt: string, example: string, temperature: number }): Promise<T> {
       try {
         const resp = await sendMessage("backgroundGenerateObject", {
-          providerId, schemaName: "VideoStructure", schemaDescription: "Topic structure of a video",
-          schema: pass1Schema,
-          system: `You are Skim AI. Identify the topic structure of this ${dur}-minute video. Respond in ${outputLang}.
-
-Rules:
-- tldr: 2-3 sentence overview of the entire video.
-- segments: Break the video into 8-20 topic segments (more for longer videos, ~5 min each). Each segment needs a precise start/end timestamp and a descriptive title. Cover the ENTIRE video from start to finish.
-- highlights: 5-8 memorable direct quotes from the speaker, exact words.
-
-IMPORTANT: Segments must cover the full duration (0:00 to the end). Do not skip any portion.`,
-          prompt: `Title: ${title}\n\nFull transcript (~${dur} min):\n${transcript}\n\nIMPORTANT: ALL output in ${outputLang}. Segments MUST cover the full ${dur} minutes.`,
-          temperature: 0.2,
+          providerId, schemaName: req.schemaName, schema: req.schema,
+          system: req.system, prompt: req.prompt, temperature: req.temperature,
         })
-        pass1 = resp.object as any
+        return resp.object as T
       }
       catch {
         if (gen !== genRef.current)
           throw new Error("cancelled")
         const textResp = await sendMessage("backgroundGenerateText", {
           providerId,
-          system: `You are Skim AI. Respond in ${outputLang}. Return ONLY valid JSON.`,
-          prompt: `Identify topic structure of this ${dur}-min video. Return JSON:
-{"tldr":"2-3 sentences","segments":[{"start":"00:00","end":"07:30","title":"topic"},...],"highlights":["quote1",...]}
-
-Cover the ENTIRE ${dur} minutes with 8-20 segments (~5 min each). ALL output in ${outputLang}.
-
-Title: ${title}
-Transcript:\n${transcript}`,
-          temperature: 0.2,
+          system: `${req.system}\n\nReturn ONLY valid JSON.`,
+          prompt: `${req.prompt}\n\nReturn JSON: ${req.example}`,
+          temperature: req.temperature,
         })
-        pass1 = JSON.parse(textResp.text.replace(/^[^{]*/, "").replace(/[^}]*$/, ""))
+        return parseJsonObject<T>(textResp.text)
       }
+    }
+
+    // Map: every fixed window of the transcript is summarized on its own, so the whole video is read.
+    // Reduce: the overview sees only the per-window outlines, which are short and cover start to end.
+    async function mapReduceGenerate(providerId: string, title: string, rawSegments: TranscriptSegment[], dur: number): Promise<SummaryData> {
+      const chunks = chunkTranscript(rawSegments)
+      let finished = 0
+      setLoadingText(`正在总结字幕 0/${chunks.length} 段…`)
+
+      const results = await mapWithConcurrency(chunks, CHUNK_CONCURRENCY, async (chunk, i): Promise<ChunkResult | null> => {
+        if (gen !== genRef.current)
+          throw new Error("cancelled")
+        const range = `${formatTimestamp(chunk.start)} - ${formatTimestamp(chunk.end)}`
+        try {
+          return await generateJson<ChunkResult>(providerId, {
+            schemaName: "ChunkSummary",
+            schema: CHUNK_SCHEMA,
+            system: `You are Skim AI. You are summarizing part ${i + 1} of ${chunks.length} of a ${dur}-minute video. Respond in ${outputLang}.
+
+Rules:
+- title: a short descriptive title for this part.
+- summary: 1-2 sentence gist only. Be concise.
+- keyPoints: 3-6 detailed findings. Each MUST have a timestamp copied from the nearest [mm:ss] marker in the transcript, and 1-2 sentences with specific names, numbers, examples, or arguments. No generic statements.
+- quotes: 0-2 memorable direct quotes from this part, exact words. Use an empty list if none stand out.`,
+            prompt: `Video: ${title}\nPart ${i + 1}/${chunks.length} (${range})\n\nTranscript:\n${chunk.text}\n\nIMPORTANT: ALL output in ${outputLang}.`,
+            example: `{"title":"...","summary":"1-2 sentences","keyPoints":[{"timestamp":"02:30","text":"detailed point"}],"quotes":["exact words"]}`,
+            temperature: 0.3,
+          })
+        }
+        catch (err) {
+          if (gen !== genRef.current)
+            throw err
+          console.warn(`[SkimAI] Chunk ${i + 1}/${chunks.length} failed:`, err)
+          return null
+        }
+        finally {
+          if (gen === genRef.current)
+            setLoadingText(`正在总结字幕 ${++finished}/${chunks.length} 段…`)
+        }
+      })
+
+      if (results.every(r => r === null))
+        throw new Error("分段摘要全部失败，请检查 AI 服务后重试。")
+
+      const chapters: Chapter[] = chunks.map((chunk, i) => ({
+        timestamp: `${formatTimestamp(chunk.start)} - ${formatTimestamp(chunk.end)}`,
+        title: results[i]?.title || (results[i] ? `第 ${i + 1} 段` : `第 ${i + 1} 段（摘要生成失败）`),
+        summary: results[i]?.summary || "",
+        keyPoints: results[i]?.keyPoints || [],
+      }))
+      const quotes = results.flatMap(r => r?.quotes || []).filter(Boolean)
 
       if (gen !== genRef.current)
         throw new Error("cancelled")
+      setLoadingText("正在汇总全片要点…")
 
-      // === Pass 2: Parallel deep summarization ===
-      const pass2Results = await Promise.all(
-        pass1.segments.map(async (seg) => {
-          const startSec = parseTimestamp(seg.start)
-          const endSec = parseTimestamp(seg.end)
-          const segText = sliceTranscript(rawSegments, startSec, endSec)
-          if (!segText)
-            return { summary: "", keyPoints: [] as string[] }
+      const outline = chapters.map(c => [
+        `[${c.timestamp}] ${c.title}`,
+        c.summary,
+        ...(c.keyPoints || []).map(kp => `- [${kp.timestamp}] ${kp.text}`),
+      ].filter(Boolean).join("\n")).join("\n\n")
 
-          const pass2Schema = {
-            type: "object" as const,
-            properties: {
-              summary: { type: "string", description: "1-2 sentence gist of this segment" },
-              keyPoints: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    timestamp: { type: "string", description: "Approximate time like 02:30 or 1:15:00" },
-                    text: { type: "string", description: "Detailed point with specific names, data, arguments" },
-                  },
-                  required: ["timestamp", "text"],
-                },
-                description: "3-6 detailed points, each with a timestamp and specific content",
-              },
-            },
-            required: ["summary", "keyPoints"],
-          }
-
-          try {
-            const resp = await sendMessage("backgroundGenerateObject", {
-              providerId, schemaName: "SegmentAnalysis", schemaDescription: "Deep analysis of a video segment",
-              schema: pass2Schema,
-              system: `You are Skim AI. Analyze this video segment in detail. Respond in ${outputLang}.
+      try {
+        const overview = await generateJson<Omit<SummaryData, "chapters">>(providerId, {
+          schemaName: "VideoOverview",
+          schema: OVERVIEW_SCHEMA,
+          system: `You are Skim AI. You are given an outline of a ${dur}-minute video, one entry per part, in order from start to end. Respond in ${outputLang}.
 
 Rules:
-- summary: 1-2 sentence gist only. Be concise.
-- keyPoints: 3-6 detailed findings. Each MUST have a timestamp (approximate time within the segment) and a detailed text with specific names, numbers, examples, or arguments mentioned. Each point should be 1-2 sentences with real content, not generic.`,
-              prompt: `Video: ${title}\nSegment: "${seg.title}" (${seg.start} - ${seg.end})\n\nTranscript:\n${segText}\n\nIMPORTANT: ALL output in ${outputLang}.`,
-              temperature: 0.3,
-            })
-            return resp.object as { summary: string, keyPoints: { timestamp: string, text: string }[] }
-          }
-          catch {
-            if (gen !== genRef.current)
-              throw new Error("cancelled")
-            try {
-              const textResp = await sendMessage("backgroundGenerateText", {
-                providerId,
-                system: `You are Skim AI. Respond in ${outputLang}. Return ONLY valid JSON.`,
-                prompt: `Analyze segment "${seg.title}" (${seg.start}-${seg.end}):\n${segText}\n\nReturn: {"summary":"1-2 sentences","keyPoints":[{"timestamp":"02:30","text":"detailed point"},...]}\n3-6 points, each with timestamp. ALL in ${outputLang}.`,
-                temperature: 0.3,
-              })
-              return JSON.parse(textResp.text.replace(/^[^{]*/, "").replace(/[^}]*$/, ""))
-            }
-            catch {
-              return { summary: "", keyPoints: [] as string[] }
-            }
-          }
-        }),
-      )
-
-      // === Merge results ===
-      const chapters: Chapter[] = pass1.segments.map((seg, i) => ({
-        timestamp: `${seg.start} - ${seg.end}`,
-        title: seg.title,
-        summary: pass2Results[i]?.summary || "",
-        keyPoints: pass2Results[i]?.keyPoints || [],
-      }))
-
-      const takeaways = chapters
-        .flatMap(c => (c.keyPoints || []).map(kp => typeof kp === "string" ? kp : kp.text))
-        .filter(Boolean)
-        .slice(0, 10)
-
-      return {
-        tldr: pass1.tldr,
-        takeaways,
-        chapters,
-        highlights: pass1.highlights || [],
+- tldr: 3-5 sentence overview of the ENTIRE video — who, what, the core thesis, and where the discussion ends up.
+- takeaways: 5-8 key conclusions, insights, or arguments. Draw them from the beginning, middle, AND end of the outline, ordered by where they appear. Each is a complete, specific sentence (names, numbers, examples).
+- highlights: pick 5-8 of the candidate quotes, copied verbatim. Spread them across the video. Use an empty list if there are no candidates.`,
+          prompt: `Video: ${title}\n\nOutline (${chapters.length} parts covering 00:00 - ${formatTimestamp(chunks[chunks.length - 1].end)}):\n${outline}\n\nCandidate quotes:\n${quotes.map(q => `- ${q}`).join("\n") || "(none)"}\n\nIMPORTANT: ALL output in ${outputLang}.`,
+          example: `{"tldr":"3-5 sentences","takeaways":["..."],"highlights":["exact quote"]}`,
+          temperature: 0.3,
+        })
+        return { ...overview, chapters, highlights: overview.highlights || [] }
+      }
+      catch (err) {
+        if (gen !== genRef.current)
+          throw err
+        console.warn("[SkimAI] Overview failed, falling back to sampled chunk results:", err)
+        return {
+          tldr: pickEvenly(chapters.map(c => c.summary).filter(Boolean), 4).join(" "),
+          takeaways: pickEvenly(chapters.flatMap(c => (c.keyPoints || []).map(kp => kp.text)).filter(Boolean), 8),
+          chapters,
+          highlights: pickEvenly(quotes, 8),
+        }
       }
     }
 
@@ -718,7 +748,7 @@ Rules:
         {status === "loading" && tab !== "script" && (
           <div className="skim-loading">
             <div className="skim-spinner" />
-            <span>正在生成视频摘要…</span>
+            <span>{loadingText || "正在生成视频摘要…"}</span>
           </div>
         )}
 

@@ -66,12 +66,69 @@ export function estimateDuration(segments: TranscriptSegment[]): number {
   return Math.ceil((last.start + last.duration) / 60)
 }
 
-export function sliceTranscript(segments: TranscriptSegment[], startSec: number, endSec: number): string {
-  return segments
-    .filter(s => s.start >= startSec && s.start < endSec)
-    .map(s => s.text)
-    .join(" ")
-    .trim()
+export function formatTimestamp(sec: number): string {
+  const total = Math.max(0, Math.floor(sec))
+  const h = Math.floor(total / 3600)
+  const mm = String(Math.floor(total % 3600 / 60)).padStart(2, "0")
+  const ss = String(total % 60).padStart(2, "0")
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
+}
+
+// Prefix a [mm:ss] marker every `intervalSec` so the model can cite real times instead of guessing.
+export function timedTranscript(segments: TranscriptSegment[], intervalSec = 30): string {
+  const lines: string[] = []
+  let lineStart = -Infinity
+  for (const s of segments) {
+    if (s.start >= lineStart + intervalSec) {
+      lines.push(`[${formatTimestamp(s.start)}]`)
+      lineStart = s.start
+    }
+    lines[lines.length - 1] += ` ${s.text}`
+  }
+  return lines.join("\n")
+}
+
+export interface TranscriptChunk {
+  start: number
+  end: number
+  text: string
+}
+
+const SENTENCE_END = /[.!?。！？…]["'”’)）]?$/
+
+// Fixed time windows cover the whole video by construction, so coverage never depends on
+// the model reporting boundaries. Windows are 3-5 min, longer only to stay within maxChunks.
+export function chunkTranscript(segments: TranscriptSegment[], maxChunks = 24): TranscriptChunk[] {
+  if (segments.length === 0)
+    return []
+  const last = segments[segments.length - 1]
+  const totalSec = last.start + last.duration
+  const windowSec = Math.max(Math.min(Math.max(totalSec / 6, 180), 300), totalSec / maxChunks)
+
+  const groups: TranscriptSegment[][] = []
+  let current: TranscriptSegment[] = []
+  let windowStart = 0
+  for (const seg of segments) {
+    const elapsed = seg.start - windowStart
+    const prevText = current[current.length - 1]?.text.trim() ?? ""
+    // Prefer cutting after a sentence end; give up waiting 30s past the window.
+    if (current.length > 0 && elapsed >= windowSec && (SENTENCE_END.test(prevText) || elapsed >= windowSec + 30)) {
+      groups.push(current)
+      current = []
+      windowStart = seg.start
+    }
+    current.push(seg)
+  }
+  if (groups.length > 0 && totalSec - windowStart < windowSec * 0.4)
+    groups[groups.length - 1].push(...current)
+  else
+    groups.push(current)
+
+  return groups.map((g, i) => ({
+    start: i === 0 ? 0 : g[0].start,
+    end: i === groups.length - 1 ? totalSec : groups[i + 1][0].start,
+    text: timedTranscript(g),
+  }))
 }
 
 export function parseTimestamp(ts: string): number {

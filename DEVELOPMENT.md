@@ -123,7 +123,7 @@ Pass 2 (并行深挖):
 
 ![Skim AI 最终输出](https://s.draftai.cn/vent/12.png)
 
-Glarity 使用单次调用 + Claude-200k，输出更详细但无结构化 JSON。Skim AI 的 Two-pass 方案在长视频上覆盖完整时长，且支持点击时间戳跳转。
+Glarity 使用单次调用 + Claude-200k，输出更详细但无结构化 JSON。Skim AI 的 Two-pass 方案输出结构化章节，且支持点击时间戳跳转。（v0.1.3 发现 Two-pass 在长视频上只覆盖开头部分，已改为 V5 固定时间窗 map-reduce，见文末 2026-11-24 记录。）
 
 ### Phase 4: Google 搜索增强
 
@@ -291,3 +291,40 @@ v0.1.1 的行为：
 Chrome Web Store 提示英文商店描述与默认中文元数据不一致。包内检查还发现其他 7 个语言版本保留了 Read Frog 的“翻译与语言学习”旧文案。本次统一全部 9 个 locale 的名称和简介，均介绍 YouTube 视频摘要、搜索结果摘要、网页与字幕翻译，并说明摘要使用用户自己的 AI API 密钥。名称和简介分别符合 75 与 132 字符限制。
 
 `STORE_LISTING.md` 提供功能逐项对应的简体中文和英文详细描述。商店后台按语言单独保存详细描述，因此上传新包后还需分别更新默认中文与 English 的详细描述。版本号提高到 0.1.2，发布包为 `assets/skimai/skim-ai-v0.1.2.zip`。
+
+## 2026-11-24：v0.1.3 长视频摘要覆盖全片，自动发布
+
+### 长视频摘要
+
+V4 Two-pass 在长视频上只总结了开头部分，原因有三条：
+
+1. Pass 1 的输入只有字幕文本，没有时间戳，却要求模型输出每段的 start/end。模型按总时长估计时间，长输入下分段常在中途结束；Pass 2 按这些时间切片，后半段字幕没有进入任何段落。
+2. 「核心要点」取所有 keyPoints 的前 10 条，只来自前 2–3 段。
+3. TL;DR 和精彩观点在一次最多 200k 字符的调用里生成，内容偏向开头。
+
+V5 对超过 15 分钟的视频改为固定时间窗 map-reduce：
+
+```
+切分: chunkTranscript 按 3-5 分钟切成首尾相接的窗口（最多 24 个，优先在句末切），每条字幕只属于一个窗口
+Map:  每个窗口带 [mm:ss] 时间戳（每 30 秒一个）单独总结，输出标题、摘要、3-6 个要点、0-2 句原话；最多 6 个请求并行
+Reduce: 只用各窗口的标题、摘要和要点生成 TL;DR、核心要点和精彩观点；失败时从全部窗口均匀抽取
+```
+
+15 分钟以内的视频仍为单次调用，输入改为带时间戳的字幕。
+
+### 自动发布
+
+`.github/workflows/release.yml` 替换了 Read Frog 的 changesets 发布流程和 `submit.yml`。推送与 `package.json` 版本一致的 tag（如 `v0.1.3`）后，workflow 执行类型检查、测试（跳过 free-api）、`pnpm zip`，用 `wxt submit` 上传并提交 Chrome Web Store 审核，再把 zip 附到 GitHub Release。手动运行时默认 dry run，只用凭据换取 access token，不上传。
+
+需要的 repository secrets：`CHROME_EXTENSION_ID`、`CHROME_CLIENT_ID`、`CHROME_CLIENT_SECRET`、`CHROME_REFRESH_TOKEN`。`wxt submit init` 用 OOB 回调生成 refresh token，Google 已停用该方式，refresh token 改用 OAuth Playground 获取。OAuth 同意屏幕处于 Testing 状态时，refresh token 7 天后失效，需要切换到 In production。
+
+发版步骤：
+
+```bash
+# 修改 package.json 的 version 后
+git commit -am "chore(release): v0.1.4"
+git tag v0.1.4
+git push origin main v0.1.4
+```
+
+本地发布包仍可用 `WXT_SKIP_ENV_VALIDATION=true pnpm zip` 生成，输出 `.output/skim-aiextension-<version>-chrome.zip`。

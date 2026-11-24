@@ -2,7 +2,7 @@ Skim AI uses AI to summarize YouTube videos and search results, and provides web
 
 YouTube video summaries
 • Generate an overview, key takeaways, timestamped chapters, and highlights from available video captions.
-• Adapt the summary structure to the video length and analyze longer videos by chapter.
+• Adapt the summary structure to the video length. Longer videos are summarized part by part over time, so the overview and key takeaways cover the whole video.
 • Read and copy the full transcript or download it as TXT. Transcript viewing and export are available while a summary is being generated.
 • Ask follow-up questions about the video.
 • Close the sidebar for the current video. Skim AI checks again when you switch videos. The sidebar appears when readable captions are available.
@@ -20,6 +20,11 @@ Setup and costs
 • The interface defaults to Simplified Chinese.
 • Video summaries, search summaries, and AI questions require your own configured AI service and API key. Usage costs depend on your chosen provider.
 • Relevant captions, search results, or question text are sent to your configured AI provider when generating summaries and AI answers.
+
+What's new (v0.1.3)
+• Long videos are now summarized part by part over time, so the overview, key takeaways, and highlights cover the whole video instead of concentrating on the opening.
+• Chapter and key point timestamps follow the actual caption times. Click one to jump to that point.
+• Shows progress while a long video is being summarized.
 
 Skim AI is built on Read Frog and is open source under GPL-3.0.
 Source code: https://github.com/ventlam/read-frog

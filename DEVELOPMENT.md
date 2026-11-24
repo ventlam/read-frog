@@ -292,7 +292,7 @@ Chrome Web Store 提示英文商店描述与默认中文元数据不一致。包
 
 `STORE_LISTING.md` 提供功能逐项对应的简体中文和英文详细描述。商店后台按语言单独保存详细描述，因此上传新包后还需分别更新默认中文与 English 的详细描述。版本号提高到 0.1.2，发布包为 `assets/skimai/skim-ai-v0.1.2.zip`。
 
-## 2026-11-24：v0.1.3 长视频摘要覆盖全片，自动发布
+## 2026-11-24：v0.1.3 长视频摘要覆盖全片
 
 ### 长视频摘要
 
@@ -312,19 +312,10 @@ Reduce: 只用各窗口的标题、摘要和要点生成 TL;DR、核心要点和
 
 15 分钟以内的视频仍为单次调用，输入改为带时间戳的字幕。
 
-### 自动发布
+### 发布方式
 
-`.github/workflows/release.yml` 替换了 Read Frog 的 changesets 发布流程和 `submit.yml`。推送与 `package.json` 版本一致的 tag（如 `v0.1.3`）后，workflow 执行类型检查、测试（跳过 free-api）、`pnpm zip`，用 `wxt submit` 上传并提交 Chrome Web Store 审核，再把 zip 附到 GitHub Release。手动运行时默认 dry run，只用凭据换取 access token，不上传。
+手动发布。删除了从 Read Frog 继承的 `release.yml`（changesets 发布）和 `submit.yml`（`wxt submit` 提交商店），仓库不再有发布 workflow。
 
-需要的 repository secrets：`CHROME_EXTENSION_ID`、`CHROME_CLIENT_ID`、`CHROME_CLIENT_SECRET`、`CHROME_REFRESH_TOKEN`。`wxt submit init` 用 OOB 回调生成 refresh token，Google 已停用该方式，refresh token 改用 OAuth Playground 获取。OAuth 同意屏幕处于 Testing 状态时，refresh token 7 天后失效，需要切换到 In production。
+发布包用 `WXT_SKIP_ENV_VALIDATION=true pnpm zip` 生成，输出 `.output/skim-aiextension-<version>-chrome.zip`。Chrome Web Store 没有版本更新说明字段，每次发版在详细描述末尾的「最近更新」段写本版本变化。完整步骤见 `STORE_LISTING.md` 的「更新商店后台」。
 
-发版步骤：
-
-```bash
-# 修改 package.json 的 version 后
-git commit -am "chore(release): v0.1.4"
-git tag v0.1.4
-git push origin main v0.1.4
-```
-
-本地发布包仍可用 `WXT_SKIP_ENV_VALIDATION=true pnpm zip` 生成，输出 `.output/skim-aiextension-<version>-chrome.zip`。
+如以后改为自动发布：`wxt submit` 需要 `CHROME_EXTENSION_ID`、`CHROME_CLIENT_ID`、`CHROME_CLIENT_SECRET`、`CHROME_REFRESH_TOKEN`。`wxt submit init` 用 OOB 回调生成 refresh token，Google 已停用该方式，需改用 OAuth Playground 获取；OAuth 同意屏幕处于 Testing 状态时 refresh token 7 天后失效。

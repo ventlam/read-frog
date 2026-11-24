@@ -21,7 +21,7 @@ Skim AI 通过 AI 总结 YouTube 视频和搜索结果，并提供网页与字�
 
 YouTube 视频摘要
 • 根据可读取的视频字幕生成概要、核心要点、带时间戳的章节和精彩观点。
-• 根据视频时长调整摘要结构，并为较长视频分章节分析。
+• 根据视频时长调整摘要结构。较长视频按时间分段逐段总结，概要和核心要点覆盖整个视频。
 • 查看字幕全文、复制全文或下载 TXT；字幕查看和导出可在摘要生成期间使用。
 • 围绕视频内容继续提问。
 • 关闭当前视频的侧栏；切换视频后重新检测。视频提供可读取字幕时显示侧栏。
@@ -39,6 +39,11 @@ YouTube 视频摘要
 • 界面默认使用简体中文。
 • 视频摘要、搜索摘要和 AI 问答需要配置你自己的 AI 服务及 API 密钥。使用费用由所选服务商决定。
 • 生成摘要和 AI 回答时，相关字幕、搜索结果或问题文本会发送给你配置的 AI 服务商。
+
+最近更新（v0.1.3）
+• 长视频摘要改为按时间分段逐段总结，概要、核心要点和精彩观点覆盖整个视频，不再集中在开头部分。
+• 章节和要点的时间戳按字幕实际时间生成，点击可跳转到对应位置。
+• 生成长视频摘要时显示分段进度。
 
 Skim AI 基于 Read Frog 开发，采用 GPL-3.0 开源许可。
 源码：https://github.com/ventlam/read-frog
@@ -61,7 +66,7 @@ Skim AI uses AI to summarize YouTube videos and search results, and provides web
 
 YouTube video summaries
 • Generate an overview, key takeaways, timestamped chapters, and highlights from available video captions.
-• Adapt the summary structure to the video length and analyze longer videos by chapter.
+• Adapt the summary structure to the video length. Longer videos are summarized part by part over time, so the overview and key takeaways cover the whole video.
 • Read and copy the full transcript or download it as TXT. Transcript viewing and export are available while a summary is being generated.
 • Ask follow-up questions about the video.
 • Close the sidebar for the current video. Skim AI checks again when you switch videos. The sidebar appears when readable captions are available.
@@ -80,18 +85,35 @@ Setup and costs
 • Video summaries, search summaries, and AI questions require your own configured AI service and API key. Usage costs depend on your chosen provider.
 • Relevant captions, search results, or question text are sent to your configured AI provider when generating summaries and AI answers.
 
+What's new (v0.1.3)
+• Long videos are now summarized part by part over time, so the overview, key takeaways, and highlights cover the whole video instead of concentrating on the opening.
+• Chapter and key point timestamps follow the actual caption times. Click one to jump to that point.
+• Shows progress while a long video is being summarized.
+
 Skim AI is built on Read Frog and is open source under GPL-3.0.
 Source code: https://github.com/ventlam/read-frog
 ```
 
 ## 更新商店后台
 
+商店条目 ID：`peiomhlldhfamdimabodlicfaegkldmh`。后台：https://chrome.google.com/webstore/devconsole
+
+Chrome Web Store 没有单独的版本更新说明字段，更新内容写在详细描述末尾的「最近更新 / What's new」段。
+
+发版前：
+
+1. 修改 `package.json` 的 `version`，运行 `WXT_SKIP_ENV_VALIDATION=true pnpm zip`，发布包为 `.output/skim-aiextension-<version>-chrome.zip`。
+2. 把上面中英文详细描述末尾的「最近更新」段替换为本版本的用户可见变化，两种语言逐条对应；功能说明有变化的条目同步修改。
+3. 用上面两个 `text` 代码块覆盖 `assets/skimai/商店描述-简体中文.txt` 和 `assets/skimai/商店描述-English.txt`，供后台粘贴。
+
+后台操作：
+
 1. 如果当前版本正在审核，先在后台使用 Cancel review 返回草稿状态。
-2. 在已有 Skim AI 条目的 Package 页面上传 `assets/skimai/skim-ai-v0.1.3.zip`。
-3. 打开 Store listing，通过页面顶部语言下拉框选择默认简体中文，使用上面的中文详细描述并保存。
-4. 切换到 English，使用上面的英文详细描述并保存。包内名称、简介随新包上传；后台详细描述需要分别更新。
+2. 在 Package 页面点 Upload new package，上传发布包。
+3. 打开 Store listing，通过页面顶部语言下拉框选择默认的 Chinese (China) – zh-CN，用中文 txt 的全文覆盖 Description，点 Save draft。
+4. 切换到 English，用英文 txt 的全文覆盖 Description，点 Save draft。包内名称、简介随新包上传；后台详细描述需要分别更新。
 5. 如果后台已经填写其他语言的详细描述，也要保留同一组功能，并注明界面默认使用简体中文。
-6. 重新提交审核，查看元数据一致性提示。
+6. 点 Submit for review，保留审核通过后自动发布，查看元数据一致性提示。
 
 Chrome Web Store 会自动分析各语言的功能表述。名称、简介和详细描述需要共同对应实际功能；重新提交时检查后台返回的提示。
 
@@ -99,7 +121,7 @@ Chrome Web Store 会自动分析各语言的功能表述。名称、简介和详
 
 ## Category
 
-Productivity
+Tools（后台设置，适用于所有语言）
 
 ---
 

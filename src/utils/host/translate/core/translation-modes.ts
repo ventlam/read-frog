@@ -24,6 +24,37 @@ import { MARK_ATTRIBUTES_REGEX, originalContentMap, translatingNodes } from "./t
 
 const HTML_COMMENT_RE = /<!--[\s\S]*?-->/g
 
+const MEANINGFUL_LETTER_PATTERN = /\p{Letter}/u
+
+function getLangHintsFromNodes(nodes: Node[], fallbackNode: Node): { elementLang?: string, rootLang?: string } {
+  const ownerDoc = getOwnerDocument(fallbackNode)
+  const rootLang = ownerDoc.documentElement?.getAttribute("lang")?.trim() || undefined
+  const langs: string[] = []
+
+  for (const node of nodes) {
+    const content = node.textContent ?? ""
+    if (!MEANINGFUL_LETTER_PATTERN.test(content)) {
+      continue
+    }
+    const el = isHTMLElement(node) ? node : node.parentElement
+    const nearest = el?.closest("[lang]")
+    if (!nearest || nearest === ownerDoc.documentElement) {
+      continue
+    }
+    const lang = nearest.getAttribute("lang")?.trim()
+    if (lang && !langs.includes(lang)) {
+      langs.push(lang)
+    }
+  }
+
+  // Prefer explicit ja/ko hints if mixed spans contain a Japanese/Korean tagged span alongside punctuation.
+  const prioritized = langs.find(l => /^(?:ja|jp|ko)/i.test(l)) ?? langs[0]
+  return {
+    ...(prioritized && { elementLang: prioritized }),
+    ...(rootLang && { rootLang }),
+  }
+}
+
 function getDisplayTranslation(sourceText: string, translatedText: string | undefined) {
   if (translatedText === undefined) {
     return undefined
@@ -116,7 +147,15 @@ export async function translateNodesBilingualMode(
     }
     batchDOMOperation(insertOperation)
 
-    const realTranslatedText = await getTranslatedTextAndRemoveSpinner(nodes, textContent, spinner, translatedWrapperNode)
+    const langHints = getLangHintsFromNodes(transNodes, targetNode)
+    const detectionOptions = langHints.elementLang || langHints.rootLang ? langHints : undefined
+    const realTranslatedText = await getTranslatedTextAndRemoveSpinner(
+      nodes,
+      textContent,
+      spinner,
+      translatedWrapperNode,
+      detectionOptions,
+    )
 
     const translatedText = getDisplayTranslation(textContent, realTranslatedText)
 
@@ -286,7 +325,21 @@ export async function translateNodeTranslationOnlyMode(
     }
     batchDOMOperation(insertOperation)
 
-    const realTranslatedText = await getTranslatedTextAndRemoveSpinner(nodes, textContent, spinner, translatedWrapperNode)
+    const langHints = getLangHintsFromNodes(transNodes, targetNode)
+    const hasMarkupDiff = innerTextContent !== textContent
+    const detectionOptions = hasMarkupDiff || langHints.elementLang || langHints.rootLang
+      ? {
+          ...(hasMarkupDiff && { detectionText: innerTextContent }),
+          ...langHints,
+        }
+      : undefined
+    const realTranslatedText = await getTranslatedTextAndRemoveSpinner(
+      nodes,
+      textContent,
+      spinner,
+      translatedWrapperNode,
+      detectionOptions,
+    )
     const translatedText = realTranslatedText ? getDisplayTranslation(textContent, realTranslatedText) : realTranslatedText
 
     if (!translatedText) {

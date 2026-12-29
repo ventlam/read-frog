@@ -150,11 +150,53 @@ export const videoSummaryStyles = /* css */ `
     font-family: var(--font-ui);
     font-style: normal;
     font-size: 13.5px;
-    line-height: 1.55;
+    line-height: 1.68;
     letter-spacing: -0.005em;
     color: var(--ink);
     margin: 0 0 14px;
     text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  .skim-tldr-lead {
+    background: var(--bg-soft);
+    border-left: 3px solid var(--accent-deep);
+    border-radius: 0 var(--r-md) var(--r-md) 0;
+    padding: 12px 14px;
+    margin: 0 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .skim-summary-paragraphs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 16px;
+  }
+
+  .skim-summary-para {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    line-height: 1.7;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  .skim-summary-para.lead {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+
+  .skim-takeaways {
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
 
   .skim-hl {
@@ -184,7 +226,7 @@ export const videoSummaryStyles = /* css */ `
 
   .skim-bullet {
     display: grid;
-    grid-template-columns: 20px 1fr auto;
+    grid-template-columns: 22px 1fr;
     gap: 10px;
     padding: 10px 0;
     align-items: baseline;
@@ -201,8 +243,14 @@ export const videoSummaryStyles = /* css */ `
 
   .skim-bullet-text {
     font-size: 13.5px;
-    line-height: 1.5;
+    line-height: 1.62;
     color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+  .skim-bullet-text strong,
+  .skim-summary-para strong {
+    color: var(--ink);
+    font-weight: 600;
   }
 
   .skim-ts-btn {
@@ -458,7 +506,78 @@ export const videoSummaryStyles = /* css */ `
     gap: 10px;
     color: var(--muted);
     font-size: 13px;
-    padding: 24px 16px;
+    padding: 20px 16px 12px;
+  }
+
+  .skim-progress-wrap {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--line-soft);
+    background: var(--bg);
+  }
+
+  .skim-progress-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+
+  .skim-progress-track {
+    margin-top: 8px;
+    height: 4px;
+    border-radius: var(--r-pill);
+    background: var(--line);
+    overflow: hidden;
+  }
+
+  .skim-progress-fill {
+    height: 100%;
+    border-radius: var(--r-pill);
+    background: var(--brand);
+    transition: width 0.25s ease;
+  }
+
+  .skim-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .skim-preview-item {
+    padding: 10px 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-md);
+    background: var(--bg);
+  }
+
+  .skim-preview-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .skim-preview-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.35;
+  }
+
+  .skim-preview-summary {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+
+  .skim-chapter.pending {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .skim-chapter.pending:hover {
+    background: transparent;
   }
 
   .skim-spinner {

@@ -4,6 +4,10 @@ import z from "zod"
 
 const PUNCTUATION_AND_WHITESPACE_PATTERN = /['"`,.\s]/g
 
+const CANONICAL_LANG_CODE_MAP = new Map<string, LangCodeISO6393>(
+  (Object.keys(LANG_CODE_TO_EN_NAME) as LangCodeISO6393[]).map(code => [code.toLowerCase(), code]),
+)
+
 const supportedLanguageList = Object.entries(LANG_CODE_TO_EN_NAME)
   .map(([code, name]) => `- ${code}: ${name}`)
   .join("\n")
@@ -21,7 +25,8 @@ ${supportedLanguageList}`
 }
 
 export function normalizeLanguageDetectionOutput(rawOutput: string): string {
-  return rawOutput.trim().toLowerCase().replace(PUNCTUATION_AND_WHITESPACE_PATTERN, "")
+  const cleaned = rawOutput.trim().toLowerCase().replace(PUNCTUATION_AND_WHITESPACE_PATTERN, "")
+  return CANONICAL_LANG_CODE_MAP.get(cleaned) ?? cleaned
 }
 
 export function parseDetectedLanguageCode(rawOutput: string): LangCodeISO6393 | "und" | null {

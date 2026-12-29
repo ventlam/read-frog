@@ -94,35 +94,135 @@ export interface TranscriptChunk {
   text: string
 }
 
+export interface ChunkTranscriptOptions {
+  /** Soft upper bound on time-based windows; dense transcripts may still produce more chunks to respect maxCharsPerChunk. */
+  maxChunks?: number
+  minWindowSec?: number
+  maxWindowSec?: number
+  maxCharsPerChunk?: number
+}
+
 const SENTENCE_END = /[.!?。！？…]["'”’)）]?$/
+const DEFAULT_MAX_CHUNKS = 12
+const DEFAULT_MIN_WINDOW_SEC = 300
+const DEFAULT_MAX_WINDOW_SEC = 600
+const DEFAULT_MAX_CHARS_PER_CHUNK = 18000
+const TIMESTAMP_OVERHEAD_CHARS = 12
+const TIMESTAMP_INTERVAL_SEC = 30
+
+function splitTextByBudget(text: string, maxChars: number): string[] {
+  if (text.length <= maxChars)
+    return [text]
+
+  const parts: string[] = []
+  const codePoints = Array.from(text)
+  let current = ""
+
+  for (const ch of codePoints) {
+    if (current.length + ch.length > maxChars && current.length > 0) {
+      parts.push(current.trim())
+      current = ch
+    }
+    else {
+      current += ch
+    }
+    if (current.length >= Math.floor(maxChars * 0.8) && SENTENCE_END.test(current.trimEnd())) {
+      parts.push(current.trim())
+      current = ""
+    }
+  }
+  if (current.trim()) {
+    parts.push(current.trim())
+  }
+  return parts.length > 0 ? parts : [text]
+}
+
+function splitOversizedSegments(segments: TranscriptSegment[], maxSegmentChars: number): TranscriptSegment[] {
+  const result: TranscriptSegment[] = []
+  for (const seg of segments) {
+    if (seg.text.length <= maxSegmentChars) {
+      result.push(seg)
+      continue
+    }
+    const slices = splitTextByBudget(seg.text, maxSegmentChars)
+    const totalLen = slices.reduce((sum, s) => sum + s.length, 0) || 1
+    let offset = 0
+    for (const slice of slices) {
+      const start = seg.start + (seg.duration * offset) / totalLen
+      const duration = (seg.duration * slice.length) / totalLen
+      result.push({ start, duration, text: slice })
+      offset += slice.length
+    }
+  }
+  return result
+}
 
 // Fixed time windows cover the whole video by construction, so coverage never depends on
-// the model reporting boundaries. Windows are 3-5 min, longer only to stay within maxChunks.
-export function chunkTranscript(segments: TranscriptSegment[], maxChunks = 24): TranscriptChunk[] {
+// the model reporting boundaries. Windows are 5-10 min by default (with a character budget
+// cap for dense speech or oversized single segments), reducing round-trips while staying within context limits.
+export function chunkTranscript(
+  segments: TranscriptSegment[],
+  options: number | ChunkTranscriptOptions = {},
+): TranscriptChunk[] {
   if (segments.length === 0)
     return []
-  const last = segments[segments.length - 1]
+
+  const resolved = typeof options === "number" ? { maxChunks: options } : options
+  const maxChunks = resolved.maxChunks ?? DEFAULT_MAX_CHUNKS
+  const minWindowSec = resolved.minWindowSec ?? DEFAULT_MIN_WINDOW_SEC
+  const maxWindowSec = resolved.maxWindowSec ?? DEFAULT_MAX_WINDOW_SEC
+  const maxCharsPerChunk = resolved.maxCharsPerChunk ?? DEFAULT_MAX_CHARS_PER_CHUNK
+
+  const boundedSegments = splitOversizedSegments(segments, Math.max(500, Math.floor(maxCharsPerChunk * 0.75)))
+  const last = boundedSegments[boundedSegments.length - 1]
   const totalSec = last.start + last.duration
-  const windowSec = Math.max(Math.min(Math.max(totalSec / 6, 180), 300), totalSec / maxChunks)
+  const windowSec = Math.max(Math.min(Math.max(totalSec / 6, minWindowSec), maxWindowSec), totalSec / maxChunks)
 
   const groups: TranscriptSegment[][] = []
+  const groupChars: number[] = []
   let current: TranscriptSegment[] = []
+  let currentChars = 0
   let windowStart = 0
-  for (const seg of segments) {
+  let lastTsMarkerSec = -Infinity
+
+  for (const seg of boundedSegments) {
     const elapsed = seg.start - windowStart
     const prevText = current[current.length - 1]?.text.trim() ?? ""
-    // Prefer cutting after a sentence end; give up waiting 30s past the window.
-    if (current.length > 0 && elapsed >= windowSec && (SENTENCE_END.test(prevText) || elapsed >= windowSec + 30)) {
+    const needsTsMarker = seg.start >= lastTsMarkerSec + TIMESTAMP_INTERVAL_SEC
+    const addedChars = seg.text.length + 1 + (needsTsMarker ? TIMESTAMP_OVERHEAD_CHARS : 0)
+
+    const reachedTimeWindow = elapsed >= windowSec && (SENTENCE_END.test(prevText) || elapsed >= windowSec + 30)
+    const reachedCharBudget = currentChars + addedChars > maxCharsPerChunk
+
+    // Prefer cutting after a sentence end; enforce hard character cap before exceeding maxCharsPerChunk.
+    if (current.length > 0 && (reachedTimeWindow || reachedCharBudget)) {
       groups.push(current)
+      groupChars.push(currentChars)
       current = []
+      currentChars = 0
       windowStart = seg.start
+      lastTsMarkerSec = -Infinity
+    }
+
+    const markerAfterCut = seg.start >= lastTsMarkerSec + TIMESTAMP_INTERVAL_SEC
+    if (markerAfterCut) {
+      lastTsMarkerSec = seg.start
     }
     current.push(seg)
+    currentChars += seg.text.length + 1 + (markerAfterCut ? TIMESTAMP_OVERHEAD_CHARS : 0)
   }
-  if (groups.length > 0 && totalSec - windowStart < windowSec * 0.4)
+
+  const lastChars = groupChars[groupChars.length - 1] ?? 0
+  if (
+    groups.length > 0
+    && totalSec - windowStart < windowSec * 0.4
+    && lastChars + currentChars <= maxCharsPerChunk
+  ) {
     groups[groups.length - 1].push(...current)
-  else
+  }
+  else {
     groups.push(current)
+  }
 
   return groups.map((g, i) => ({
     start: i === 0 ? 0 : g[0].start,
@@ -131,9 +231,29 @@ export function chunkTranscript(segments: TranscriptSegment[], maxChunks = 24): 
   }))
 }
 
+export function parseValidTimestamp(ts: string): number | null {
+  const cleaned = ts.trim().replace(/^\[+|\]+$/g, "").trim()
+  if (!cleaned)
+    return null
+  const parts = cleaned.split(":")
+  if (parts.length !== 2 && parts.length !== 3)
+    return null
+  if (!parts.every(p => /^\d+$/.test(p)))
+    return null
+  const nums = parts.map(Number)
+  if (parts.length === 3) {
+    const [h, m, s] = nums
+    if (m >= 60 || s >= 60)
+      return null
+    return h * 3600 + m * 60 + s
+  }
+  const [m, s] = nums
+  if (s >= 60)
+    return null
+  return m * 60 + s
+}
+
 export function parseTimestamp(ts: string): number {
-  const parts = ts.split(":").map(Number)
-  if (parts.length === 3)
-    return parts[0] * 3600 + parts[1] * 60 + parts[2]
-  return parts[0] * 60 + (parts[1] || 0)
+  const parsed = parseValidTimestamp(ts)
+  return parsed ?? Number.NaN
 }

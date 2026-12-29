@@ -1,4 +1,5 @@
 import type { APICallError } from "ai"
+import type { PageTranslationDetectionOptions } from "../translate-variants"
 import * as React from "react"
 import textSmallCSS from "@/assets/styles/text-small.css?inline"
 import themeCSS from "@/assets/styles/theme.css?inline"
@@ -83,11 +84,14 @@ export async function getTranslatedTextAndRemoveSpinner(
   textContent: string,
   spinner: HTMLElement,
   translatedWrapperNode: HTMLElement,
+  options?: PageTranslationDetectionOptions,
 ): Promise<string | undefined> {
   let translatedText: string | undefined
 
   try {
-    translatedText = await translateTextForPage(textContent)
+    translatedText = options
+      ? await translateTextForPage(textContent, options)
+      : await translateTextForPage(textContent)
   }
   catch (error) {
     const errorComponent = React.createElement(TranslationError, {

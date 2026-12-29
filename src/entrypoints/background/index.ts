@@ -5,6 +5,7 @@ import { logger } from "@/utils/logger"
 import { onMessage } from "@/utils/message"
 import { openOptionsPage } from "@/utils/navigation"
 import { SessionCacheGroupRegistry } from "@/utils/session-cache/session-cache-group-registry"
+import { clearVideoSummaryCache } from "../video-summary.content/summary-cache"
 import { runAiSegmentSubtitles } from "./ai-segmentation"
 import { setupAnalyticsMessageHandlers } from "./analytics"
 import { dispatchBackgroundStreamPort } from "./background-stream"
@@ -14,6 +15,7 @@ import { initializeContextMenu, registerContextMenuListeners } from "./context-m
 import { cleanupAllAiSegmentationCache, cleanupAllSummaryCache, cleanupAllTranslationCache, setUpDatabaseCleanup } from "./db-cleanup"
 import { setupEdgeTTSMessageHandlers } from "./edge-tts"
 import { setupIframeInjection } from "./iframe-injection"
+import { abortGroupRequests } from "./llm-abort-registry"
 import { setupLLMGenerateObjectMessageHandlers } from "./llm-generate-object"
 import { setupLLMGenerateTextMessageHandlers } from "./llm-generate-text"
 import { initMockData } from "./mock-data"
@@ -81,6 +83,7 @@ export default defineBackground({
     onMessage("clearAllTranslationRelatedCache", async () => {
       await cleanupAllTranslationCache()
       await cleanupAllSummaryCache()
+      await clearVideoSummaryCache()
     })
 
     onMessage("clearAiSegmentationCache", async () => {
@@ -108,6 +111,9 @@ export default defineBackground({
     setupEdgeTTSMessageHandlers()
     setupLLMGenerateTextMessageHandlers()
     setupLLMGenerateObjectMessageHandlers()
+    onMessage("cancelBackgroundLLMRequests", (message) => {
+      abortGroupRequests(message.data.groupId)
+    })
     setupTTSPlaybackMessageHandlers()
     void initMockData()
 

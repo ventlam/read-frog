@@ -5,6 +5,11 @@ export interface BackgroundGenerateObjectPayload {
   system?: string
   prompt: string
   temperature?: number
+  maxOutputTokens?: number
+  maxRetries?: number
+  timeoutMs?: number
+  providerOptions?: Record<string, Record<string, JSONValue>>
+  abortGroupId?: string
   schema: Record<string, unknown>
   schemaName?: string
   schemaDescription?: string

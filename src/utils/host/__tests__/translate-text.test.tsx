@@ -169,6 +169,65 @@ describe("translate-text", () => {
       })
       expect(mockSendMessage).not.toHaveBeenCalled()
     })
+
+    it("skips short Simplified Chinese tweets without fetching AI webpage context or summary", async () => {
+      const llmConfig = {
+        ...DEFAULT_CONFIG,
+        translate: {
+          ...DEFAULT_CONFIG.translate,
+          providerId: "openai-default",
+          enableAIContentAware: true,
+        },
+      }
+      mockGetConfigFromStorage.mockResolvedValue(llmConfig)
+
+      const result = await translateTextForPage("DeepSeek 大佬写的年终总结，真实热血之士啊，敬佩 ;)")
+
+      expect(result).toBe("")
+      expect(mockGetOrCreateWebPageContext).not.toHaveBeenCalled()
+      expect(mockGetOrGenerateWebPageSummary).not.toHaveBeenCalled()
+      expect(mockSendMessage).not.toHaveBeenCalled()
+    })
+
+    it("uses explicit detectionText when translationOnly passes HTML markup", async () => {
+      const htmlWrappedChinese = "<span class=\"css-1jxf684\">DeepSeek</span> <span class=\"css-1jxf684\">大佬写的年终总结，真实热血之士啊，敬佩 ;)</span>"
+      const result = await translateTextForPage(htmlWrappedChinese, {
+        detectionText: "DeepSeek 大佬写的年终总结，真实热血之士啊，敬佩 ;)",
+      })
+
+      expect(result).toBe("")
+      expect(mockSendMessage).not.toHaveBeenCalled()
+    })
+
+    it("does not strip or skip visible angle-bracket text like <Sign in to view more>", async () => {
+      mockSendMessage.mockResolvedValue("<登录查看更多>")
+
+      const result = await translateTextForPage("<Sign in to view more>")
+
+      expect(result).toBe("<登录查看更多>")
+      expect(mockSendMessage).toHaveBeenCalledWith("enqueueTranslateRequest", expect.objectContaining({
+        text: "<Sign in to view more>",
+      }))
+    })
+
+    it("does not skip translation when user explicitly sets a different sourceCode such as cmn-Hant -> cmn or jpn -> cmn", async () => {
+      mockGetConfigFromStorage.mockResolvedValue({
+        ...DEFAULT_CONFIG,
+        language: {
+          ...DEFAULT_CONFIG.language,
+          sourceCode: "cmn-Hant",
+          targetCode: "cmn",
+        },
+      })
+      mockSendMessage.mockResolvedValue("人工智能")
+
+      const result = await translateTextForPage("人工智能")
+
+      expect(result).toBe("人工智能")
+      expect(mockSendMessage).toHaveBeenCalledWith("enqueueTranslateRequest", expect.objectContaining({
+        text: "人工智能",
+      }))
+    })
   })
 
   describe("translateTextForPageTitle", () => {

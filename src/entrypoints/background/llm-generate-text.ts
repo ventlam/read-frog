@@ -6,19 +6,33 @@ import { generateText } from "ai"
 import { logger } from "@/utils/logger"
 import { onMessage } from "@/utils/message"
 import { getModelById } from "@/utils/providers/model"
+import { createManagedAbortHandle } from "./llm-abort-registry"
+import { formatBackgroundLLMError } from "./llm-error"
 
 export async function runGenerateTextInBackground(
   payload: BackgroundGenerateTextPayload,
 ): Promise<BackgroundGenerateTextResponse> {
-  const { providerId, ...generateTextParams } = payload
-  const model = await getModelById(providerId)
+  const { providerId, abortGroupId, timeoutMs, ...generateTextParams } = payload
+  const abortHandle = createManagedAbortHandle(abortGroupId, timeoutMs)
 
-  const { text } = await generateText({
-    ...generateTextParams,
-    model,
-  })
+  try {
+    const model = await getModelById(providerId)
 
-  return { text }
+    const { text } = await generateText({
+      ...generateTextParams,
+      ...(abortHandle && { abortSignal: abortHandle.signal }),
+      model,
+    })
+
+    return { text }
+  }
+  catch (error) {
+    const reason = abortHandle?.signal.aborted ? abortHandle.signal.reason : undefined
+    throw formatBackgroundLLMError(reason instanceof Error && reason.name === "TimeoutError" ? reason : error)
+  }
+  finally {
+    abortHandle?.cleanup()
+  }
 }
 
 export function setupLLMGenerateTextMessageHandlers() {

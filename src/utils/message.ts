@@ -63,6 +63,7 @@ interface ProtocolMap {
   getSubtitlesSummary: (data: { videoTitle: string, subtitlesContext: string, providerConfig: ProviderConfig }) => Promise<string | null>
   backgroundGenerateText: (data: BackgroundGenerateTextPayload) => Promise<BackgroundGenerateTextResponse>
   backgroundGenerateObject: (data: BackgroundGenerateObjectPayload) => Promise<BackgroundGenerateObjectResponse>
+  cancelBackgroundLLMRequests: (data: { groupId: string }) => void
   // AI subtitle segmentation
   aiSegmentSubtitles: (data: { jsonContent: string, providerId: string }) => Promise<string>
   setTranslateRequestQueueConfig: (data: Partial<RequestQueueConfig>) => void

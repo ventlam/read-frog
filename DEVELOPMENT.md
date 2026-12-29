@@ -319,3 +319,9 @@ Reduce: 只用各窗口的标题、摘要和要点生成 TL;DR、核心要点和
 发布包用 `WXT_SKIP_ENV_VALIDATION=true pnpm zip` 生成，输出 `.output/skim-aiextension-<version>-chrome.zip`。Chrome Web Store 没有版本更新说明字段，每次发版在详细描述末尾的「最近更新」段写本版本变化。完整步骤见 `STORE_LISTING.md` 的「更新商店后台」。
 
 如以后改为自动发布：`wxt submit` 需要 `CHROME_EXTENSION_ID`、`CHROME_CLIENT_ID`、`CHROME_CLIENT_SECRET`、`CHROME_REFRESH_TOKEN`。`wxt submit init` 用 OOB 回调生成 refresh token，Google 已停用该方式，需改用 OAuth Playground 获取；OAuth 同意屏幕处于 Testing 状态时 refresh token 7 天后失效。
+
+## 2026-12-29：v0.1.4 中文误译修复、概要排版升级与长字幕提速
+
+- **中文短文本跳过翻译**：修复目标语言预检对 `< 50` 码元短文本直接放行的问题，新增中文短段本地判定与简繁字形区分，显式源语言与日韩文不受影响；同步修复 `cmn-Hant` 小写解析、`translationOnly` 检测文本分离与预检前置。
+- **概要排版与高信息密度结构**：短片与长片统一输出「2–3 句核心导语 + 带加粗小标题的完整要点」，补充三阶段原始结果严格校验、多语言安全分段与纯文本复制格式化。
+- **长字幕提速与稳定性**：默认分块窗口扩大至 5–10 分钟（上限 12 段并带 18,000 字符上限与超大单段拆分），放宽单次直出阈值并支持超限自动转分段；新增渐进式章节预览、后台错误解包与单次超时中止、按 `providerId::baseURL::modelId` 隔离的 Structured Output 能力探测，以及按条存储的本地概要缓存（重访秒开）。

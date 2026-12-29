@@ -1,6 +1,6 @@
 # Chrome Web Store 发布文案
 
-适用版本：Skim AI v0.1.3。默认语言为简体中文（zh_CN）。下列中英文详细描述按相同顺序介绍相同功能；英文文案也明确说明界面默认使用简体中文。
+适用版本：Skim AI v0.1.4。默认语言为简体中文（zh_CN）。下列中英文详细描述按相同顺序介绍相同功能；英文文案也明确说明界面默认使用简体中文。
 
 包内 9 个语言版本的名称和简介均已统一为 YouTube 视频摘要、搜索结果摘要、网页与字幕翻译。标题均在 75 字符以内，简介均在 132 字符以内。
 
@@ -21,7 +21,7 @@ Skim AI 通过 AI 总结 YouTube 视频和搜索结果，并提供网页与字�
 
 YouTube 视频摘要
 • 根据可读取的视频字幕生成概要、核心要点、带时间戳的章节和精彩观点。
-• 根据视频时长调整摘要结构。较长视频按时间分段逐段总结，概要和核心要点覆盖整个视频。
+• 根据视频时长调整摘要结构。较长视频按时间分段逐段总结，生成期间可渐进预览，概要和核心要点覆盖整个视频，并支持本地缓存以便重访秒开。
 • 查看字幕全文、复制全文或下载 TXT；字幕查看和导出可在摘要生成期间使用。
 • 围绕视频内容继续提问。
 • 关闭当前视频的侧栏；切换视频后重新检测。视频提供可读取字幕时显示侧栏。
@@ -40,10 +40,10 @@ YouTube 视频摘要
 • 视频摘要、搜索摘要和 AI 问答需要配置你自己的 AI 服务及 API 密钥。使用费用由所选服务商决定。
 • 生成摘要和 AI 回答时，相关字幕、搜索结果或问题文本会发送给你配置的 AI 服务商。
 
-最近更新（v0.1.3）
-• 长视频摘要改为按时间分段逐段总结，概要、核心要点和精彩观点覆盖整个视频，不再集中在开头部分。
-• 章节和要点的时间戳按字幕实际时间生成，点击可跳转到对应位置。
-• 生成长视频摘要时显示分段进度。
+最近更新（v0.1.4）
+• 修复中文短文本（如夹杂少量英文词的推文和评论）仍被重复翻译成中文的问题，同时保持简繁互转与日韩文正常翻译。
+• 优化视频概要排版，改为精炼导语加带加粗小标题的结构化核心要点，保留关键数据与细节，阅读更清晰。
+• 加快长视频摘要速度：合并分段窗口并支持生成期间渐进预览，减少无效重试，新增本地概要缓存，重访同一视频秒开。
 
 Skim AI 基于 Read Frog 开发，采用 GPL-3.0 开源许可。
 源码：https://github.com/ventlam/read-frog
@@ -66,7 +66,7 @@ Skim AI uses AI to summarize YouTube videos and search results, and provides web
 
 YouTube video summaries
 • Generate an overview, key takeaways, timestamped chapters, and highlights from available video captions.
-• Adapt the summary structure to the video length. Longer videos are summarized part by part over time, so the overview and key takeaways cover the whole video.
+• Adapt the summary structure to the video length. Longer videos are summarized part by part with progressive previews during generation, full-video coverage, and local caching for instant revisits.
 • Read and copy the full transcript or download it as TXT. Transcript viewing and export are available while a summary is being generated.
 • Ask follow-up questions about the video.
 • Close the sidebar for the current video. Skim AI checks again when you switch videos. The sidebar appears when readable captions are available.
@@ -85,10 +85,10 @@ Setup and costs
 • Video summaries, search summaries, and AI questions require your own configured AI service and API key. Usage costs depend on your chosen provider.
 • Relevant captions, search results, or question text are sent to your configured AI provider when generating summaries and AI answers.
 
-What's new (v0.1.3)
-• Long videos are now summarized part by part over time, so the overview, key takeaways, and highlights cover the whole video instead of concentrating on the opening.
-• Chapter and key point timestamps follow the actual caption times. Click one to jump to that point.
-• Shows progress while a long video is being summarized.
+What's new (v0.1.4)
+• Fixed short Chinese text (such as posts containing a few English words) being translated into Chinese again, while keeping Simplified/Traditional conversion and Japanese/Korean translation working properly.
+• Improved video summary layout with a concise lead overview and bold-headed structured key takeaways, preserving key figures and details for easier scanning.
+• Sped up long-video summarization with wider caption windows, progressive previews during generation, fewer redundant retries, and local summary caching for instant revisits.
 
 Skim AI is built on Read Frog and is open source under GPL-3.0.
 Source code: https://github.com/ventlam/read-frog

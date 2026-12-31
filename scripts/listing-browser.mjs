@@ -30,6 +30,14 @@ function checkTarget(page) {
     throw new Error("Expected the Skim AI editor in DraftAI. Run pnpm release:login if Google needs verification.")
 }
 
+function checkLogin(page) {
+  const current = new URL(page.url())
+  if (current.origin === "https://accounts.google.com")
+    throw new Error("Google sign-in required in the dedicated Chrome profile. Run pnpm release:login.")
+  if (current.origin === "https://chrome.google.com" && current.pathname === "/webstore/devconsole/register")
+    throw new Error("This Google account cannot manage DraftAI. Run pnpm release:login and choose the existing DraftAI account.")
+}
+
 export function dashboardEditor(page) {
   const field = page.getByRole("textbox", { name: /^(?:Detailed )?Description\s*\*?$|^详细说明|^说明|^详细描述/i }).filter({ visible: true }).or(page.locator("textarea[maxlength=\"16000\"]:visible"))
   const save = page.getByRole("button", { name: /^(?:Save draft|保存草稿)$/i })
@@ -37,9 +45,11 @@ export function dashboardEditor(page) {
 
   async function openListing() {
     await page.goto(url, { waitUntil: "domcontentloaded" })
-    await until(async () => page.url().startsWith(`${dashboard}/edit`)
-      && await page.getByText(item, { exact: false }).first().isVisible(),
-    "Cannot open DraftAI / Skim AI. Run pnpm release:login, complete verification and close that Chrome window.", 90000)
+    await until(async () => {
+      checkLogin(page)
+      return page.url().startsWith(`${dashboard}/edit`)
+        && await page.getByText(item, { exact: false }).first().isVisible()
+    }, "Cannot open DraftAI / Skim AI. Run pnpm release:login, complete verification and quit the dedicated Chrome instance.", 90000)
     checkTarget(page)
     await field.waitFor({ state: "visible" })
     await picker.waitFor({ state: "visible" })
@@ -72,6 +82,7 @@ export function dashboardEditor(page) {
 
   async function verifyPackage(version) {
     await page.goto(`${dashboard}/edit/package?hl=en`, { waitUntil: "domcontentloaded" })
+    checkLogin(page)
     await page.getByText(item, { exact: false }).first().waitFor()
     checkTarget(page)
     const cell = page.getByRole("table", { name: /^(?:Draft|草稿)$/i })
@@ -162,13 +173,17 @@ export async function translateNotes(lines) {
 }
 
 if (import.meta.main) {
-  if (process.argv[2] === "login") {
+  const login = process.argv[2] === "login"
+  const current = JSON.parse(readFileSync("package.json", "utf8")).version
+  const version = login ? current : (process.argv[2] ?? current)
+  const notes = readNotes(version)
+  if (login) {
+    if (process.env.CI)
+      throw new Error("Sign in on the release Mac")
     mkdirSync(profile, { recursive: true, mode: 0o700 })
-    execFileSync("open", ["-n", "-a", "Google Chrome", "--args", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", url])
-    console.log("Sign in to DraftAI and close the dedicated Chrome window before running release:check.")
+    console.log("Sign in to the Google account managing DraftAI. Once Skim AI opens, quit this dedicated Chrome with Cmd+Q. The bilingual preview will start automatically.")
+    execFileSync("open", ["-n", "-W", "-a", "Google Chrome", "--args", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", url])
   }
-  else {
-    const version = process.argv[2] ?? JSON.parse(readFileSync("package.json", "utf8")).version
-    await checkListings(version, readNotes(version), true)
-  }
+  await checkListings(version, notes, true)
+  console.log("Verified DraftAI / Skim AI in the dedicated Chrome profile. Both descriptions are readable. No changes saved.")
 }

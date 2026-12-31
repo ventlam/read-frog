@@ -5,6 +5,21 @@ import { dashboardEditor } from "./listing-browser.mjs"
 import { dashboard, item, readNotes, syncListings } from "./store-listing.mjs"
 
 // Exercise real Chromium controls in a clean, offline context. Never contact the store.
+for (const [redirect, expected] of [
+  ["https://accounts.google.com/ServiceLogin", /Google sign-in required/],
+  ["https://chrome.google.com/webstore/devconsole/register?hl=en", /cannot manage DraftAI/],
+]) {
+  const field = { filter: () => field, or: () => field }
+  const login = dashboardEditor({
+    goto: async () => {},
+    url: () => redirect,
+    getByRole: () => field,
+    locator: () => field,
+  })
+  await assert.rejects(login.reload(), expected)
+  await assert.rejects(login.verifyPackage("0.1.5"), expected)
+}
+
 const browser = await chromium.launch({ channel: "chrome", headless: true })
 try {
   const page = await browser.newPage({ offline: true })

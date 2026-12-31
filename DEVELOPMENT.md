@@ -314,7 +314,7 @@ Reduce: 只用各窗口的标题、摘要和要点生成 TL;DR、核心要点和
 
 ### 发布 Skim AI
 
-在发布用的 Mac 上安装 Node.js 24、pnpm、Chrome、GitHub CLI 和 `unzip`，用 `ventlam` 登录 GitHub CLI。第一次运行 `pnpm release:login`，在打开的专用 Chrome 窗口中登录能管理 DraftAI 的 Google 账号并关闭窗口。再运行 `pnpm release:check`，预览中英文更新，确认可读取 Skim AI。登录状态只保存在本机的 `~/.skim-ai/release-chrome`。
+在发布用的 Mac 上安装 Node.js 24、pnpm、Chrome、GitHub CLI 和 `unzip`，用 `ventlam` 登录 GitHub CLI。首次运行 `pnpm release:login` 时，在专用 Chrome 窗口中登录能管理 DraftAI 的 Google 账号。看到 Skim AI 的商店详情页后，在该窗口按 `⌘Q` 退出专用 Chrome。脚本会重新启动专用配置，自动预览中英文更新并验证登录状态。以后可用 `pnpm release:check` 单独预检。两条命令都不会修改商店草稿或提审。登录状态只保存在本机的 `~/.skim-ai/release-chrome`。
 
 先在 `main` 提交功能改动。下面的版本号和说明是示例，每条说明写一个用户可见的变化。
 
@@ -329,7 +329,7 @@ pnpm release:prepare 0.1.5 "安装后可直接配置模型。" "更新帮助和�
 3. 本机脚本按本次提交读取中英文说明，核对草稿版本，在[商店后台](https://chrome.google.com/webstore/devconsole/35ab238d-9584-4536-854d-bea0e41d8ceb/peiomhlldhfamdimabodlicfaegkldmh/edit/listing)分别保存两种语言的「最近更新」。它会刷新页面，逐字核对两份完整描述，再次验证版本，并回复本次工作流的提交状态。其他文案和截图保留原样。
 4. 工作流最多等 20 分钟，核对本次运行、尝试次数、提交和回复账号，再检查商店状态并提审。Google 审核通过后自动发布。标签任务还会把 ZIP 和中文说明发布到 GitHub Release。
 
-如果推送标签后关闭了终端，在同一提交上运行 `pnpm release:resume`。直接推标签也要运行这条命令。手动触发 `publish` 或需要指定运行时，用 `pnpm release:resume <运行编号>`。如需重新登录，先执行 `pnpm release:login` 并关闭专用窗口。语言缺失、回读不一致或超时都会阻止提审，已写入的草稿会保留。超时后先确认开发者后台的版本与描述，再重跑任务。
+如果推送标签后关闭了终端，在同一提交上运行 `pnpm release:resume`。直接推标签也要运行这条命令。手动触发 `publish` 或需要指定运行时，用 `pnpm release:resume <运行编号>`。如需重新登录，先执行 `pnpm release:login`，等中英文预检成功后继续。语言缺失、回读不一致或超时都会阻止提审，已写入的草稿会保留。超时后先确认开发者后台的版本与描述，再重跑任务。
 
 手动运行时，在 `main` 或对应版本标签上选择模式。
 

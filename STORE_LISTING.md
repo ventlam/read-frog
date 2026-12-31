@@ -96,28 +96,17 @@ Source code: https://github.com/ventlam/read-frog
 
 ## 更新商店后台
 
-商店条目 ID：`peiomhlldhfamdimabodlicfaegkldmh`。后台：https://chrome.google.com/webstore/devconsole
+[Skim AI 开发者后台](https://chrome.google.com/webstore/devconsole/35ab238d-9584-4536-854d-bea0e41d8ceb/peiomhlldhfamdimabodlicfaegkldmh/edit)归属 DraftAI Inc.，条目 ID 为 `peiomhlldhfamdimabodlicfaegkldmh`。
 
-Chrome Web Store 没有单独的版本更新说明字段，更新内容写在详细描述末尾的「最近更新 / What's new」段。
+日常发版按 [发布 Skim AI](DEVELOPMENT.md#发布-skim-ai) 操作，简短更新说明随 ZIP 发布到 GitHub Release。[商店 API](https://developer.chrome.com/docs/webstore/api/reference/rest)负责上传和提审。包内的名称与简介随 ZIP 更新，后台的详细描述和截图需要单独维护。
 
-发版前：
+需要同步更新商店文案时，在推送版本标签前完成以下操作。
 
-1. 修改 `package.json` 的 `version`，运行 `WXT_SKIP_ENV_VALIDATION=true pnpm zip`，发布包为 `.output/skim-aiextension-<version>-chrome.zip`。
-2. 把上面中英文详细描述末尾的「最近更新」段替换为本版本的用户可见变化，两种语言逐条对应；功能说明有变化的条目同步修改。
-3. 用上面两个 `text` 代码块覆盖 `assets/skimai/商店描述-简体中文.txt` 和 `assets/skimai/商店描述-English.txt`，供后台粘贴。
-
-后台操作：
-
-1. 如果当前版本正在审核，先在后台使用 Cancel review 返回草稿状态。
-2. 在 Package 页面点 Upload new package，上传发布包。
-3. 打开 Store listing，通过页面顶部语言下拉框选择默认的 Chinese (China) – zh-CN，用中文 txt 的全文覆盖 Description，点 Save draft。
-4. 切换到 English，用英文 txt 的全文覆盖 Description，点 Save draft。包内名称、简介随新包上传；后台详细描述需要分别更新。
-5. 如果后台已经填写其他语言的详细描述，也要保留同一组功能，并注明界面默认使用简体中文。
-6. 点 Submit for review，保留审核通过后自动发布，查看元数据一致性提示。
-
-Chrome Web Store 会自动分析各语言的功能表述。名称、简介和详细描述需要共同对应实际功能；重新提交时检查后台返回的提示。
-
-官方说明：https://developer.chrome.com/docs/webstore/cws-dashboard-listing#ensure-consistency-between-localizations
+1. 在 `main` 提交新版本和更新说明，手动运行 `Release Skim AI`，选择 `uploadOnly` 上传草稿。
+2. 核对两种语言的功能和版本信息，将上面的详细描述同步到 `assets/skimai/商店描述-简体中文.txt` 和 `assets/skimai/商店描述-English.txt`。如果日后只在 GitHub 维护更新说明，删除两种描述中的版本段。
+3. 在 Store listing 选择 Chinese (China) – zh-CN，粘贴中文详细描述，点击 Save draft。切换到 English，粘贴英文详细描述并保存。其他已有语言也要保持功能说明一致。
+4. 检查[各语言的元数据一致性](https://developer.chrome.com/docs/webstore/cws-dashboard-listing#ensure-consistency-between-localizations)，确认版本后点击 Submit for review，保留审核通过后自动发布。
+5. 确认后台显示审核中后，为本次提交推送对应的版本标签。工作流会跳过重复上传，补齐 GitHub Release。
 
 ## Category
 

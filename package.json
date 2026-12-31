@@ -27,7 +27,8 @@
     "zip:edge": "wxt zip -b edge",
     "zip:firefox": "wxt zip -b firefox --mv3",
     "zip:all": "pnpm zip && pnpm zip:edge && pnpm zip:firefox",
-    "release": "changeset tag && git push origin --tags",
+    "release": "pnpm release:prepare",
+    "release:prepare": "node scripts/prepare-release.mjs",
     "prepare": "husky"
   },
   "dependencies": {

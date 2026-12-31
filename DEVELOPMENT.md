@@ -312,13 +312,30 @@ Reduce: 只用各窗口的标题、摘要和要点生成 TL;DR、核心要点和
 
 15 分钟以内的视频仍为单次调用，输入改为带时间戳的字幕。
 
-### 发布方式
+### 发布 Skim AI
 
-手动发布。删除了从 Read Frog 继承的 `release.yml`（changesets 发布）和 `submit.yml`（`wxt submit` 提交商店），仓库不再有发布 workflow。
+先在 `main` 提交功能改动，再用 Node.js 24、pnpm 和 `unzip` 运行发版命令。把示例中的版本号和更新说明换成本次内容。每条说明写出用户能看到的变化。
 
-发布包用 `WXT_SKIP_ENV_VALIDATION=true pnpm zip` 生成，输出 `.output/skim-aiextension-<version>-chrome.zip`。Chrome Web Store 没有版本更新说明字段，每次发版在详细描述末尾的「最近更新」段写本版本变化。完整步骤见 `STORE_LISTING.md` 的「更新商店后台」。
+```sh
+pnpm release:prepare 0.1.5 "第一条更新说明" "第二条更新说明"
+```
 
-如以后改为自动发布：`wxt submit` 需要 `CHROME_EXTENSION_ID`、`CHROME_CLIENT_ID`、`CHROME_CLIENT_SECRET`、`CHROME_REFRESH_TOKEN`。`wxt submit init` 用 OOB 回调生成 refresh token，Google 已停用该方式，需改用 OAuth Playground 获取；OAuth 同意屏幕处于 Testing 状态时 refresh token 7 天后失效。
+也可以提前写好 `releases/0.1.5.md`，然后运行 `pnpm release:prepare 0.1.5`。脚本检查版本号、运行类型检查和测试、打包、同步 `frog-ai-extension/`，并把 ZIP 备份到 `assets/skimai/`。随后它会提交版本、说明和解压目录，一次推送 `main` 和对应的版本标签。若推送失败，修复原因后重新推送这两个引用即可。
+
+[Release Skim AI](https://github.com/ventlam/read-frog/actions/workflows/release.yml) 检查标签指向的提交已进入 `main`，并核对标签、包版本和 ZIP 内的清单。测试通过后，工作流向 DraftAI 提交 Skim AI，审核通过后由 Google 自动发布。标签触发的任务会把更新说明和 ZIP 放到 GitHub Release。商店的详细描述和截图仍在[开发者后台](https://chrome.google.com/webstore/devconsole/35ab238d-9584-4536-854d-bea0e41d8ceb/peiomhlldhfamdimabodlicfaegkldmh/edit)更新。
+
+手动运行时，在 `main` 或对应版本标签上选择模式。
+
+| 模式             | 操作                                              |
+| ---------------- | ------------------------------------------------- |
+| `dryRun`（默认） | 构建并读取商店状态                                |
+| `buildOnly`      | 只构建并保存 ZIP                                  |
+| `uploadOnly`     | 上传草稿，方便编辑商店文案后在后台提审            |
+| `publish`        | 上传并提审。选择版本标签时也会创建 GitHub Release |
+
+相同版本正在审核或已发布时，脚本跳过商店写入。如果有其他版本正在审核，默认保留审核。仅在明确要撤回旧版时，手动选择 `publish`，在 `cancelPending` 填写审核中的旧版本号，例如 `0.1.3`。已批准待发布的版本需要在后台处理。上传成功后遇到警告或提审失败，先查看后台草稿，处理提示后再提交。
+
+GitHub 环境 `chrome-web-store` 只允许 `main` 分支和 `v*` 标签，保存 `CWS_PUBLISHER_ID`、`CWS_EXTENSION_ID` 和 `CWS_SERVICE_ACCOUNT_JSON`。构建任务无法读取这些凭据。[Google 服务账号](https://developer.chrome.com/docs/webstore/service-accounts)能管理 DraftAI 名下的全部条目，发布脚本固定校验 Skim AI 的两个 ID。轮换时从仓库外把新密钥通过标准输入交给 `gh secret set CWS_SERVICE_ACCOUNT_JSON --env chrome-web-store`，验证 `dryRun` 成功后再停用旧密钥。
 
 ## 2026-12-29：v0.1.4 中文误译修复、概要排版升级与长字幕提速
 

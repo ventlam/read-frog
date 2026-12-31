@@ -1,0 +1,117 @@
+name: Release Skim AI
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Build only, check store access, upload a draft, or submit for review"
+        type: choice
+        options:
+          - dryRun
+          - buildOnly
+          - uploadOnly
+          - publish
+        default: dryRun
+        required: true
+      cancelPending:
+        description: Optional for publish only. Cancel this exact older version in review (e.g. 0.1.3)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skim-ai-chrome-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'ventlam/read-frog' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      HUSKY: "0"
+      SKIP_FREE_API: "true"
+      WXT_SKIP_ENV_VALIDATION: "true"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a commit on main
+        run: git merge-base --is-ancestor HEAD origin/main
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm type-check
+      - run: pnpm test
+      - run: pnpm zip
+      - run: node scripts/skim-release.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: chrome-zip
+          path: .output/skim-aiextension-*-chrome.zip
+          if-no-files-found: error
+
+  store:
+    needs: build
+    if: inputs.mode != 'buildOnly'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: chrome-web-store
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: chrome-zip
+          path: .output
+      - name: Check DraftAI and run the requested store operation
+        run: node scripts/publish-cws.mjs
+        env:
+          CWS_MODE: ${{ github.event_name == 'push' && 'publish' || inputs.mode }}
+          CWS_CANCEL_PENDING: ${{ inputs.cancelPending }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+
+  github-release:
+    needs: store
+    if: github.ref_type == 'tag' && (github.event_name == 'push' || inputs.mode == 'publish')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: chrome-zip
+          path: .output
+      - name: Publish release notes and ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          zip=".output/skim-aiextension-${tag#v}-chrome.zip"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$(basename "$zip")"; then
+              gh release upload "$tag" "$zip"
+            fi
+          else
+            gh release create "$tag" "$zip" --verify-tag --title "Skim AI $tag" --notes-file "releases/${tag#v}.md"
+          fi

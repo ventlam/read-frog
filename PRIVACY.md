@@ -61,7 +61,7 @@ Skim AI connects to third-party AI providers only when you explicitly configure 
 
 ## Open Source
 
-Skim AI is open source under the GPL-3.0 license. You can inspect the complete source code at: https://github.com/ventlam/read-frog
+Skim AI is open source under the GPL-3.0 license. You can inspect the complete source code at: https://github.com/ventlam/skimai
 
 ## Changes to This Policy
 
@@ -69,4 +69,4 @@ We may update this privacy policy from time to time. Changes will be reflected i
 
 ## Contact
 
-If you have questions about this privacy policy, please open an issue on our GitHub repository: https://github.com/ventlam/read-frog/issues
+If you have questions about this privacy policy, please open an issue on our GitHub repository: https://github.com/ventlam/skimai/issues

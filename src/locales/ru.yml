@@ -1,7 +1,6 @@
 name: Skim AI
 extName: Skim AI - Сводки YouTube и поиск
 extDescription: "ИИ-сводки YouTube и поиска, перевод веб-страниц и субтитров. Для сводок нужен ваш API-ключ ИИ."
-uninstallSurveyUrl: https://tally.so/r/nPK6Ob
 dataTypes:
   string: Текст
   number: Число
@@ -30,17 +29,11 @@ popup:
   translateParagraph: для перевода абзаца
   hub:
     tooltip: Переводите текст несколькими моделями одновременно
-  discord:
-    tooltip: Присоединяйтесь к Discord, чтобы связаться с разработчиками и получить ранний доступ к новым функциям
-  blog:
-    notification: Что нового в Skim AI
   aiSmartContext: Умный контекст ИИ
   aiSmartContextDescription: Использует контекст веб-страницы для улучшения качества перевода. Требуется LLM-провайдер перевода.
   more:
     title: Ещё
     translationHub: Центр переводов
-    joinDiscord: Присоединиться к Discord
-    joinWechat: Присоединиться к группе WeChat
     starGithub: Поставить звезду на Github
     rateUs: Оценить нас
     ebook: Сторонняя читалка электронных книг
@@ -480,8 +473,6 @@ options:
     personalizedPrompts:
       title: Персонализированные промпты
       description: Настройка различных типов промптов позволяет вам самостоятельно изменять тип промпта во время перевода. Промпт — это текст, который пользователь отправляет LLM.
-      communityPrompts: Получайте или делитесь промптами с сообществом
-      communityPromptsUrl: https://github.com/mengxi-ream/read-frog/discussions/821
       addPrompt: Добавить промпт
       default: По умолчанию
       importSuccess: Импорт успешен
@@ -828,8 +819,6 @@ options:
           videoSummary: Краткое содержание видео (требуется умный контекст ИИ)
   whatsNew:
     title: Что нового
-  survey:
-    title: Улучшить субтитры 🎁
   rateUs:
     title: Оцените нас
 side:

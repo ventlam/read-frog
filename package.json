@@ -29,6 +29,9 @@
     "zip:all": "pnpm zip && pnpm zip:edge && pnpm zip:firefox",
     "release": "pnpm release:prepare",
     "release:prepare": "node scripts/prepare-release.mjs",
+    "release:check": "node scripts/listing-browser.mjs",
+    "release:login": "node scripts/listing-browser.mjs login",
+    "release:resume": "node scripts/resume-release.mjs",
     "prepare": "husky"
   },
   "dependencies": {
@@ -151,6 +154,7 @@
     "jsdom": "^29.1.1",
     "lint-staged": "^17.0.5",
     "nx": "^22.7.2",
+    "playwright-core": "1.66.1",
     "postcss": "^8.5.14",
     "postcss-rem-to-responsive-pixel": "^7.0.4",
     "postcss-value-parser": "^4.2.0",

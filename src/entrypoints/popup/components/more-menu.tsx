@@ -6,6 +6,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/base-ui/dropdown-menu"
+import { SKIM_AI_LINKS } from "@/utils/constants/skim-ai"
+import { openOptionsPage } from "@/utils/navigation"
 import { getReviewUrl } from "@/utils/utils"
 
 export function MoreMenu() {
@@ -24,23 +26,7 @@ export function MoreMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="top" className="w-fit">
         <DropdownMenuItem
-          onClick={() => window.open("https://discord.gg/ej45e3PezJ", "_blank", "noopener,noreferrer")}
-          className="cursor-pointer"
-        >
-          <Icon icon="logos:discord-icon" className="size-4" strokeWidth={1.6} />
-          {i18n.t("popup.more.joinDiscord")}
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          onClick={() => window.open("https://github.com/ventlam/read-frog/blob/main/assets/wechat-account.jpg", "_blank", "noopener,noreferrer")}
-          className="cursor-pointer"
-        >
-          <Icon icon="streamline-logos:wechat-logo-solid" className="size-4" strokeWidth={1.6} />
-          {i18n.t("popup.more.joinWechat")}
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          onClick={() => window.open("https://github.com/ventlam/read-frog", "_blank", "noopener,noreferrer")}
+          onClick={() => window.open(SKIM_AI_LINKS.repo, "_blank", "noopener,noreferrer")}
           className="cursor-pointer"
         >
           <Icon icon="fa7-brands:github" className="size-4" strokeWidth={1.6} />
@@ -72,7 +58,7 @@ export function MoreMenu() {
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onClick={() => window.open("https://readfrog.app/docs/", "_blank", "noopener,noreferrer")}
+          onClick={() => void openOptionsPage("welcome")}
           className="cursor-pointer"
         >
           <Icon icon="tabler:help-circle" className="size-4" strokeWidth={1.6} />

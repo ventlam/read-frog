@@ -1,7 +1,6 @@
 name: Skim AI
 extName: Skim AI - Tóm tắt YouTube và tìm kiếm
 extDescription: "Tóm tắt YouTube và kết quả tìm kiếm bằng AI, dịch trang web và phụ đề. Dùng khóa API AI của bạn để tóm tắt."
-uninstallSurveyUrl: https://tally.so/r/nPK6Ob
 dataTypes:
   string: Văn bản
   number: Số
@@ -30,17 +29,11 @@ popup:
   translateParagraph: để dịch đoạn văn
   hub:
     tooltip: Dịch văn bản với nhiều mô hình đồng thời
-  discord:
-    tooltip: Tham gia Discord để kết nối với các nhà phát triển và truy cập sớm các tính năng mới
-  blog:
-    notification: Có gì mới trong Skim AI
   aiSmartContext: Ngữ cảnh thông minh AI
   aiSmartContextDescription: Sử dụng ngữ cảnh trang web để cải thiện chất lượng dịch. Yêu cầu nhà cung cấp dịch LLM.
   more:
     title: Thêm
     translationHub: Trung tâm Dịch thuật
-    joinDiscord: Tham gia Discord
-    joinWechat: Tham gia nhóm WeChat
     starGithub: Đánh dấu sao trên Github
     rateUs: Đánh giá chúng tôi
     ebook: Trình đọc sách điện tử bên thứ ba
@@ -480,8 +473,6 @@ options:
     personalizedPrompts:
       title: Prompt cá nhân hóa
       description: Tùy chỉnh các loại Prompt khác nhau cho phép bạn tự điều chỉnh loại Prompt trong quá trình dịch. Prompt là văn bản mà người dùng gửi cho LLM.
-      communityPrompts: Nhận hoặc chia sẻ prompt từ cộng đồng
-      communityPromptsUrl: https://github.com/mengxi-ream/read-frog/discussions/821
       addPrompt: Thêm Prompt
       default: Mặc định
       importSuccess: Nhập thành công
@@ -828,8 +819,6 @@ options:
           videoSummary: Tóm tắt video (yêu cầu Ngữ cảnh thông minh AI)
   whatsNew:
     title: Có gì mới
-  survey:
-    title: Cải thiện phụ đề 🎁
   rateUs:
     title: Đánh giá chúng tôi
 side:

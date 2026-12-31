@@ -1,14 +1,13 @@
 import type { LLMProviderTypes } from "@/types/config/provider"
-import { APP_NAME } from "@read-frog/definitions"
-import { env } from "@/env"
+import { SKIM_AI_LINKS } from "@/utils/constants/skim-ai"
 
 export const DEFAULT_PROVIDER_HEADERS: Partial<Record<LLMProviderTypes, Record<string, string>>> = {
   anthropic: {
     "anthropic-dangerous-direct-browser-access": "true",
   },
   openrouter: {
-    "HTTP-Referer": env.WXT_WEBSITE_URL,
-    "X-OpenRouter-Title": APP_NAME,
+    "HTTP-Referer": SKIM_AI_LINKS.repo,
+    "X-OpenRouter-Title": "Skim AI",
   },
 }
 

@@ -5,7 +5,7 @@ import { checkRelease, compareVersions, versionParts } from "./skim-release.mjs"
 
 const item = "peiomhlldhfamdimabodlicfaegkldmh"
 const name = `publishers/35ab238d-9584-4536-854d-bea0e41d8ceb/items/${item}`
-const options = { token: "mock", version: "0.1.5", zip: Buffer.from("test"), mode: "publish", wait: async () => {} }
+const options = { token: "mock", version: "0.1.5", zip: Buffer.from("test"), mode: "publish", wait: async () => {}, verifyListing: async () => {} }
 const success = { uploadState: "SUCCEEDED", crxVersion: "0.1.5" }
 const pending = { state: "PENDING_REVIEW" }
 
@@ -62,9 +62,9 @@ describe("skim AI release", () => {
 
   it("waits for asynchronous processing and verifies the submitted version", async () => {
     const calls = mockStore(status("0.1.4"), { uploadState: "IN_PROGRESS" }, { lastAsyncUploadState: "IN_PROGRESS" },
-      { lastAsyncUploadState: "SUCCEEDED" }, pending, status("0.1.4"), status("0.1.4", "0.1.5"))
+      { lastAsyncUploadState: "SUCCEEDED" }, status("0.1.4"), pending, status("0.1.4"), status("0.1.4", "0.1.5"))
     await expect(publish(options)).resolves.toBe("PENDING_REVIEW")
-    expect(calls).toEqual(["fetchStatus", "upload", "fetchStatus", "fetchStatus", "publish", "fetchStatus", "fetchStatus"])
+    expect(calls).toEqual(["fetchStatus", "upload", "fetchStatus", "fetchStatus", "fetchStatus", "publish", "fetchStatus", "fetchStatus"])
   })
 
   it.each([
@@ -93,9 +93,9 @@ describe("skim AI release", () => {
   it("only replaces the requested older submission after cancellation completes", async () => {
     const current = status("0.1.3", "0.1.4")
     const calls = mockStore(current, new Response(null, { status: 204 }), current, status("0.1.3", "0.1.4", "CANCELLED"),
-      success, pending, status("0.1.3", "0.1.5"))
+      success, status("0.1.3", "0.1.4", "CANCELLED"), pending, status("0.1.3", "0.1.5"))
     await expect(publish({ ...options, cancelPending: "0.1.4" })).resolves.toBe("PENDING_REVIEW")
-    expect(calls).toEqual(["fetchStatus", "cancelSubmission", "fetchStatus", "fetchStatus", "upload", "publish", "fetchStatus"])
+    expect(calls).toEqual(["fetchStatus", "cancelSubmission", "fetchStatus", "fetchStatus", "upload", "fetchStatus", "publish", "fetchStatus"])
   })
 
   it.each([
@@ -108,9 +108,22 @@ describe("skim AI release", () => {
     expect(calls).not.toContain("publish")
   })
 
+  it("keeps the draft if either description cannot be verified", async () => {
+    const calls = mockStore(status("0.1.4"), success)
+    const verifyListing = vi.fn().mockRejectedValue(new Error("listing mismatch"))
+    await expect(publish({ ...options, verifyListing })).rejects.toThrow("listing mismatch")
+    expect(calls).toEqual(["fetchStatus", "upload"])
+  })
+
+  it("stops if another submission arrived during the listing edit", async () => {
+    const calls = mockStore(status("0.1.4"), success, status("0.1.4", "0.1.6"))
+    await expect(publish(options)).rejects.toThrow("store changed")
+    expect(calls).toEqual(["fetchStatus", "upload", "fetchStatus"])
+  })
+
   it("does not repeat a POST after a store error or include response details in logs", async () => {
-    const calls = mockStore(status("0.1.4"), success, Response.json({ error: { message: "private" } }, { status: 403 }))
+    const calls = mockStore(status("0.1.4"), success, status("0.1.4"), Response.json({ error: { message: "private" } }, { status: 403 }))
     await expect(publish(options)).rejects.toThrow(/^publish HTTP 403 \(Check the developer dashboard\)$/)
-    expect(calls).toEqual(["fetchStatus", "upload", "publish"])
+    expect(calls).toEqual(["fetchStatus", "upload", "fetchStatus", "publish"])
   })
 })

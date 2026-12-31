@@ -1,7 +1,6 @@
 name: Skim AI
 extName: Skim AI - YouTube 요약 및 검색
 extDescription: AI로 YouTube 동영상과 검색 결과를 요약하고 웹페이지와 자막을 번역합니다. 요약 기능에는 본인의 AI API 키가 필요합니다.
-uninstallSurveyUrl: https://tally.so/r/nPK6Ob
 dataTypes:
   string: 텍스트
   number: 숫자
@@ -30,17 +29,11 @@ popup:
   translateParagraph: 단락 번역
   hub:
     tooltip: 여러 번역 모델로 동시에 텍스트 번역
-  discord:
-    tooltip: Discord에 참여하여 개발자와 소통하고 새 기능을 먼저 체험하세요
-  blog:
-    notification: Skim AI의 새로운 소식
   aiSmartContext: AI 스마트 컨텍스트
   aiSmartContextDescription: 웹페이지 컨텍스트를 사용하여 번역 품질을 향상시킵니다. LLM 번역 제공자가 필요합니다.
   more:
     title: 더보기
     translationHub: 번역 허브
-    joinDiscord: Discord 참여
-    joinWechat: WeChat 그룹 참여
     starGithub: Github에서 스타
     rateUs: 리뷰 남기기
     ebook: 서드파티 전자책 리더
@@ -480,8 +473,6 @@ options:
     personalizedPrompts:
       title: 개인화된 프롬프트
       description: 다양한 유형의 프롬프트를 사용자 정의하여, 번역 시 프롬프트 유형을 직접 조정할 수 있습니다. 프롬프트는 사용자가 LLM에게 보내는 텍스트를 나타내며.
-      communityPrompts: 커뮤니티에서 프롬프트 가져오기 또는 공유
-      communityPromptsUrl: https://github.com/mengxi-ream/read-frog/discussions/821
       addPrompt: 프롬프트 추가
       default: 기본
       importSuccess: 가져오기 성공
@@ -828,8 +819,6 @@ options:
           videoSummary: 동영상 요약 (AI 스마트 컨텍스트 필요)
   whatsNew:
     title: 새로운 기능
-  survey:
-    title: 자막 개선하기 🎁
   rateUs:
     title: 리뷰 남기기
 side:

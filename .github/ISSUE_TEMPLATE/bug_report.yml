@@ -1,5 +1,5 @@
 name: Report a bug
-description: Create a report to help us improve Read Frog
+description: Create a report to help us improve Skim AI
 labels: [bug]
 title: "[BUG] "
 assignees: []
@@ -9,8 +9,7 @@ body:
     attributes:
       label: Before you report
       description: |
-        Please confirm the following before submitting. For questions and quick help, join our Discord community.
-        Discord: https://discord.gg/ej45e3PezJ
+        Please confirm the following before submitting. Do not include API keys or personal data.
       options:
         - label: I have searched existing issues to avoid duplicates
           required: true
@@ -19,9 +18,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        This template is used for reporting an issue with Read Frog.
+        This template is used for reporting an issue with Skim AI.
 
-        Feature requests should be opened via the [Feature Request Form](https://github.com/mengxi-ream/read-frog/issues/new?assignees=&labels=enhancement&projects=&template=feature_request.yml&title=)
+        Feature requests should be opened via the [Feature Request Form](https://github.com/ventlam/skimai/issues/new?assignees=&labels=enhancement&projects=&template=feature_request.yml&title=)
   - type: textarea
     id: expected
     attributes:
@@ -42,7 +41,7 @@ body:
       placeholder: |
         Ex:
         1. Open a news article page
-        2. Click the Read Frog icon to open the popup
+        2. Click the Skim AI icon to open the popup
         3. Enable Immersive Translation
         4. Observe translation not appearing on the page
     validations:
@@ -63,7 +62,7 @@ body:
     attributes:
       label: Extension version (if applicable)
       description: Provide the current version of the browser extension
-      placeholder: 1.x.x
+      placeholder: 0.x.x
   - type: textarea
     id: environment
     attributes:
@@ -74,7 +73,7 @@ body:
         - OS: [e.g. macOS 14.5]
         - Browser: [e.g. Chrome 126, Edge 125]
         - Extension channel/version: [e.g. Chrome Web Store 1.2.3]
-        - Website: [e.g. https://readfrog.app, date/time observed]
+        - Website: [e.g. https://www.youtube.com, date/time observed]
     validations:
       required: true
   - type: textarea

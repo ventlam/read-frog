@@ -1,7 +1,6 @@
 name: Skim AI
 extName: Skim AI - YouTube 摘要与搜索
 extDescription: AI 总结 YouTube 视频和搜索结果，并翻译网页与字幕。摘要功能需配置自己的 AI API 密钥。
-uninstallSurveyUrl: https://tally.so/r/3E9XDL
 dataTypes:
   string: 文本
   number: 数字
@@ -30,17 +29,11 @@ popup:
   translateParagraph: 来翻译段落
   hub:
     tooltip: 一次性调用多个翻译模型翻译文本
-  discord:
-    tooltip: 加入 Discord 与开发者交流，抢先体验新功能
-  blog:
-    notification: Skim AI 更新动态
   aiSmartContext: AI 智能上下文
   aiSmartContextDescription: 结合网页上下文提升翻译效果。需要配置 LLM 翻译服务商。
   more:
     title: 更多
     translationHub: 翻译中心
-    joinDiscord: 加入 Discord
-    joinWechat: 加入微信群
     starGithub: Github 加星
     rateUs: 好评支持
     ebook: 第三方电子书阅读器
@@ -595,8 +588,6 @@ options:
     personalizedPrompts:
       title: 个性化 Prompt
       description: 自定义不同类型的 Prompt，可以在翻译时自行调整 Prompt 类型。Prompt 表示以用户身份发送给 LLM 的文本。
-      communityPrompts: 获取或分享社区 Prompt
-      communityPromptsUrl: https://github.com/mengxi-ream/read-frog/discussions/820
       addPrompt: 添加 Prompt
       default: 通用
       importSuccess: 导入成功
@@ -943,8 +934,6 @@ options:
           videoSummary: 视频摘要（需启用 AI 智能上下文）
   whatsNew:
     title: 最近更新
-  survey:
-    title: 改进字幕 🎁
   rateUs:
     title: 好评支持
 side:

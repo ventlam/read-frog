@@ -314,24 +314,31 @@ Reduce: 只用各窗口的标题、摘要和要点生成 TL;DR、核心要点和
 
 ### 发布 Skim AI
 
-先在 `main` 提交功能改动，再用 Node.js 24、pnpm 和 `unzip` 运行发版命令。把示例中的版本号和更新说明换成本次内容。每条说明写出用户能看到的变化。
+在发布用的 Mac 上安装 Node.js 24、pnpm、Chrome、GitHub CLI 和 `unzip`，用 `ventlam` 登录 GitHub CLI。第一次运行 `pnpm release:login`，在打开的专用 Chrome 窗口中登录能管理 DraftAI 的 Google 账号并关闭窗口。再运行 `pnpm release:check`，预览中英文更新，确认可读取 Skim AI。登录状态只保存在本机的 `~/.skim-ai/release-chrome`。
+
+先在 `main` 提交功能改动。下面的版本号和说明是示例，每条说明写一个用户可见的变化。
 
 ```sh
-pnpm release:prepare 0.1.5 "第一条更新说明" "第二条更新说明"
+pnpm release:prepare 0.1.5 "安装后可直接配置模型。" "更新帮助和反馈链接。" --en "Set up a model after installation." "Updated help and feedback links."
 ```
 
-也可以提前写好 `releases/0.1.5.md`，然后运行 `pnpm release:prepare 0.1.5`。脚本检查版本号、运行类型检查和测试、打包、同步 `frog-ai-extension/`，并把 ZIP 备份到 `assets/skimai/`。随后它会提交版本、说明和解压目录，一次推送 `main` 和对应的版本标签。若推送失败，修复原因后重新推送这两个引用即可。
+省略 `--en` 时，脚本尝试用 Chrome 内置翻译在本机生成英文。也可以先写好 `releases/0.1.5.md` 和 `releases/0.1.5.en.md`，每行按 `- 内容` 写一条，两种语言条数相同，再运行 `pnpm release:prepare 0.1.5`。
 
-[Release Skim AI](https://github.com/ventlam/read-frog/actions/workflows/release.yml) 检查标签指向的提交已进入 `main`，并核对标签、包版本和 ZIP 内的清单。测试通过后，工作流向 DraftAI 提交 Skim AI，审核通过后由 Google 自动发布。标签触发的任务会把更新说明和 ZIP 放到 GitHub Release。商店的详细描述和截图仍在[开发者后台](https://chrome.google.com/webstore/devconsole/35ab238d-9584-4536-854d-bea0e41d8ceb/peiomhlldhfamdimabodlicfaegkldmh/edit)更新。
+1. 脚本先预览两种语言的描述，再检查类型、运行测试、打包，同步 `frog-ai-extension/`，把 ZIP 备份到 `assets/skimai/`。它会提交版本、说明和解压目录，原子推送 `main` 和版本标签。保持终端运行。
+2. [Release Skim AI](https://github.com/ventlam/skimai/actions/workflows/release.yml) 核对仓库 ID、提交、标签、包版本和 ZIP，运行测试，向 DraftAI 上传 Skim AI 草稿。
+3. 本机脚本按本次提交读取中英文说明，核对草稿版本，在[商店后台](https://chrome.google.com/webstore/devconsole/35ab238d-9584-4536-854d-bea0e41d8ceb/peiomhlldhfamdimabodlicfaegkldmh/edit/listing)分别保存两种语言的「最近更新」。它会刷新页面，逐字核对两份完整描述，再次验证版本，并回复本次工作流的提交状态。其他文案和截图保留原样。
+4. 工作流最多等 20 分钟，核对本次运行、尝试次数、提交和回复账号，再检查商店状态并提审。Google 审核通过后自动发布。标签任务还会把 ZIP 和中文说明发布到 GitHub Release。
+
+如果推送标签后关闭了终端，在同一提交上运行 `pnpm release:resume`。直接推标签也要运行这条命令。手动触发 `publish` 或需要指定运行时，用 `pnpm release:resume <运行编号>`。如需重新登录，先执行 `pnpm release:login` 并关闭专用窗口。语言缺失、回读不一致或超时都会阻止提审，已写入的草稿会保留。超时后先确认开发者后台的版本与描述，再重跑任务。
 
 手动运行时，在 `main` 或对应版本标签上选择模式。
 
-| 模式             | 操作                                              |
-| ---------------- | ------------------------------------------------- |
-| `dryRun`（默认） | 构建并读取商店状态                                |
-| `buildOnly`      | 只构建并保存 ZIP                                  |
-| `uploadOnly`     | 上传草稿，方便编辑商店文案后在后台提审            |
-| `publish`        | 上传并提审。选择版本标签时也会创建 GitHub Release |
+| 模式             | 操作                                                              |
+| ---------------- | ----------------------------------------------------------------- |
+| `dryRun`（默认） | 构建并读取商店状态                                                |
+| `buildOnly`      | 只构建并保存 ZIP                                                  |
+| `uploadOnly`     | 上传草稿，方便编辑商店文案后在后台提审                            |
+| `publish`        | 上传草稿，等本机核对两种语言后提审。标签任务会创建 GitHub Release |
 
 相同版本正在审核或已发布时，脚本跳过商店写入。如果有其他版本正在审核，默认保留审核。仅在明确要撤回旧版时，手动选择 `publish`，在 `cancelPending` 填写审核中的旧版本号，例如 `0.1.3`。已批准待发布的版本需要在后台处理。上传成功后遇到警告或提审失败，先查看后台草稿，处理提示后再提交。
 

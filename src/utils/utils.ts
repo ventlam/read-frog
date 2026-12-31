@@ -1,4 +1,5 @@
 import { browser } from "#imports"
+import { SKIM_AI_LINKS } from "@/utils/constants/skim-ai"
 
 const THOUSANDS_SEPARATOR_PATTERN = /\B(?=(?:\d{3})+(?!\d))/g
 
@@ -37,8 +38,7 @@ export function getDateFromDaysBack(daysBack: number) {
 }
 
 export function getReviewUrl(utmSource: string = "extension"): string {
-  if (import.meta.env.BROWSER === "edge") {
-    return "https://microsoftedge.microsoft.com/addons/detail/read-frog-open-source-i/cbcbomlgikfbdnoaohcjfledcoklcjbo?form=MA13IW"
-  }
-  return `https://chromewebstore.google.com/detail/read-frog-open-source-imm/modkelfkcfjpgbfmnbnllalkiogfofhb/reviews?utm_source=${utmSource}`
+  if (import.meta.env.BROWSER === "edge" || import.meta.env.BROWSER === "firefox")
+    return SKIM_AI_LINKS.issues
+  return `${SKIM_AI_LINKS.reviews}?utm_source=${encodeURIComponent(utmSource)}`
 }

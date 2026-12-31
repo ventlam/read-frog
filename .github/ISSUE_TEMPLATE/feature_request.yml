@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an idea for Read Frog
+description: Suggest an idea for Skim AI
 title: "[FEATURE] "
 labels: [enhancement]
 assignees: []
@@ -9,8 +9,7 @@ body:
     attributes:
       label: Before you begin
       description: |
-        Please confirm the following before submitting. For questions and quick help, join our Discord community.
-        Discord: https://discord.gg/ej45e3PezJ
+        Please confirm the following before submitting. Do not include API keys or personal data.
       options:
         - label: I have searched existing issues to avoid duplicates
           required: true
@@ -19,9 +18,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        This template is used for suggesting a feature for Read Frog.
+        This template is used for suggesting a feature for Skim AI.
 
-        Bug reports should be opened via the [Bug Report Form](https://github.com/mengxi-ream/read-frog/issues/new?assignees=&labels=bug&projects=&template=bug_report.yml&title=)
+        Bug reports should be opened via the [Bug Report Form](https://github.com/ventlam/skimai/issues/new?assignees=&labels=bug&projects=&template=bug_report.yml&title=)
   - type: textarea
     id: problem
     attributes:

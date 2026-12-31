@@ -1,11 +1,7 @@
-import { semanticVersionSchema } from "@read-frog/definitions"
 import { z } from "zod"
 import { browser, storage } from "#imports"
-import { logger } from "./logger"
-import { sendMessage } from "./message"
 
 const LAST_VIEWED_BLOG_DATE_KEY = "lastViewedBlogDate"
-const ONE_DAY_MS = 24 * 60 * 60 * 1000
 const BILIBILI_EMBED_HOSTNAME = "player.bilibili.com"
 const BILIBILI_HOSTNAME_PATTERN = /(?:^|\.)bilibili\.com$/i
 const BILIBILI_VIDEO_ID_PATTERN = /^BV[0-9A-Z]+$/i
@@ -41,19 +37,6 @@ const bilibiliVideoUrlSchema = z.url().superRefine((url, ctx) => {
     message: "Must be a bilibili video URL with a valid BVID",
   })
 })
-
-const latestBlogPostSchema = z.object({
-  date: z.string().pipe(z.coerce.date()),
-  title: z.string(),
-  description: z.string(),
-  url: z.string(),
-  videoUrl: bilibiliVideoUrlSchema.optional(),
-  extensionVersion: semanticVersionSchema.optional(),
-})
-
-export type LatestBlogPost = z.output<typeof latestBlogPostSchema>
-
-const blogApiResponseSchema = latestBlogPostSchema.nullable()
 
 /**
  * Saves the last viewed blog date to Chrome storage
@@ -130,68 +113,4 @@ export function getBlogLocaleFromUILanguage(): BlogLocale {
     || DEFAULT_BLOG_LOCALE
 
   return resolveBlogLocale(uiLocale)
-}
-
-/**
- * Fetches the latest blog post from the Read Frog blog API.
- * Uses background fetch with optional 1-day cache.
- *
- * @param apiUrl - The URL of the blog API endpoint (default: production URL)
- * @param locale - The locale to fetch the latest post for (default: 'en')
- * @param extensionVersion - The current extension version to filter compatible posts
- * @param useCache - Whether to use cache (default: true)
- * @returns Promise resolving to the latest blog post metadata, or null if no posts found
- *
- * @example
- * ```ts
- * const latestPost = await getLatestBlogDate('http://localhost:8888/api/blog/latest', 'en', '1.10.0')
- * console.log(latestPost)
- * // {
- * //   date: Date,
- * //   title: 'Spring update',
- * //   description: 'New subtitle features shipped.',
- * //   url: '/blog/post-slug',
- * //   videoUrl: 'https://www.bilibili.com/video/BV...',
- * //   extensionVersion: '1.11.0',
- * // }
- *
- * // Without cache
- * const freshPost = await getLatestBlogDate('http://localhost:8888/api/blog/latest', 'en', '1.10.0', false)
- * ```
- */
-export async function getLatestBlogDate(
-  apiUrl: string = "https://readfrog.app/api/blog/latest",
-  locale: string = "en",
-  extensionVersion?: string,
-  useCache: boolean = true,
-): Promise<LatestBlogPost | null> {
-  try {
-    const url = new URL(apiUrl)
-    url.searchParams.set("locale", locale)
-    if (extensionVersion) {
-      url.searchParams.set("extensionVersion", extensionVersion)
-    }
-
-    const response = await sendMessage("backgroundFetch", {
-      url: url.toString(),
-      method: "GET",
-      cacheConfig: useCache
-        ? {
-            enabled: true,
-            groupKey: "blog-fetch",
-            ttl: ONE_DAY_MS,
-          }
-        : undefined,
-    })
-
-    if (response.status !== 200) {
-      throw new Error(`Failed to fetch blog: ${response.status}`)
-    }
-
-    return blogApiResponseSchema.parse(JSON.parse(response.body))
-  }
-  catch (error) {
-    logger.error("Error fetching latest blog post:", error)
-    return null
-  }
 }

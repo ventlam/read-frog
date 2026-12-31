@@ -1,5 +1,6 @@
 export const ROUTE_DEFS = [
   { path: "/" },
+  { path: "/welcome" },
   { path: "/api-providers" },
   { path: "/custom-actions" },
   { path: "/translation" },

@@ -16,4 +16,12 @@ describe("navigation", () => {
       url: "chrome-extension://test-extension-id/options.html",
     })
   })
+
+  it("opens the local guide for new users", async () => {
+    await openOptionsPage("welcome")
+    expect(browser.tabs.create).toHaveBeenCalledWith({
+      active: true,
+      url: "chrome-extension://test-extension-id/options.html#/welcome",
+    })
+  })
 })

@@ -1,4 +1,5 @@
 import { i18n } from "#imports"
+import { SKIM_AI_LINKS } from "@/utils/constants/skim-ai"
 import { sendMessage } from "@/utils/message"
 import { cn } from "@/utils/styles/utils"
 
@@ -13,7 +14,7 @@ export function APIConfigWarning({ className }: { className?: string }) {
       {i18n.t("noAPIKeyConfig.warningWithLink.youMust")}
       {" "}
       <a
-        href="https://readfrog.app/docs/api-key"
+        href={SKIM_AI_LINKS.providerGuide}
         target="_blank"
         rel="noreferrer"
         className="underline"

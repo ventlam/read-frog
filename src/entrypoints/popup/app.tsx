@@ -1,15 +1,14 @@
 import { Icon } from "@iconify/react"
 import { i18n } from "#imports"
-import { UserAccount } from "@/components/user-account"
+import { SKIM_AI_LINKS } from "@/utils/constants/skim-ai"
 import { openOptionsPage } from "@/utils/navigation"
 import { version } from "../../../package.json"
 import { AISmartContext } from "./components/ai-smart-context"
 import { AlwaysTranslate } from "./components/always-translate"
-import BlogNotification from "./components/blog-notification"
-import { DiscordButton } from "./components/discord-button"
 import LanguageOptionsSelector from "./components/language-options-selector"
 import { MoreMenu } from "./components/more-menu"
 import Hotkey from "./components/node-translation-hotkey-selector"
+import { ReleaseLink } from "./components/release-link"
 import { SiteControlToggle } from "./components/site-control-toggle"
 import TranslateButton from "./components/translate-button"
 import TranslatePromptSelector from "./components/translate-prompt-selector"
@@ -22,11 +21,16 @@ function App() {
     <>
       <div className="bg-background flex flex-col gap-4 px-6 pt-5 pb-4">
         <div className="flex items-center justify-between">
-          <UserAccount />
+          <a href={SKIM_AI_LINKS.repo} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 font-semibold">
+            <img src="/icon/32.png" alt="" className="size-6" />
+            Skim AI
+          </a>
           <div className="flex items-center">
             <TranslationHubButton />
-            <DiscordButton />
-            <BlogNotification />
+            <a href={SKIM_AI_LINKS.issues} target="_blank" rel="noopener noreferrer" aria-label="反馈问题" title="反馈问题" className="rounded-md p-2 hover:bg-muted">
+              <Icon icon="tabler:message-question" className="size-4" />
+            </a>
+            <ReleaseLink />
           </div>
         </div>
         <LanguageOptionsSelector />

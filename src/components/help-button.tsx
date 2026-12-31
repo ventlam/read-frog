@@ -1,5 +1,6 @@
 import { Icon } from "@iconify/react"
 import { useCallback, useRef, useState } from "react"
+import { SKIM_AI_LINKS } from "@/utils/constants/skim-ai"
 import { cn } from "@/utils/styles/utils"
 
 type Corner = "bottom-right" | "top-right"
@@ -62,7 +63,7 @@ export function HelpButton() {
         localStorage.setItem(STORAGE_KEY, newCorner)
       }
       else {
-        window.open("https://github.com/mengxi-ream/read-frog/issues?q=sort%3Aupdated-desc+is%3Aissue+is%3Aopen", "_blank")
+        window.open(SKIM_AI_LINKS.issues, "_blank", "noopener,noreferrer")
       }
       hasDraggedRef.current = false
       setDragging(false)
@@ -80,6 +81,11 @@ export function HelpButton() {
   return (
     <button
       type="button"
+      aria-label="反馈问题"
+      onClick={(event) => {
+        if (event.detail === 0)
+          window.open(SKIM_AI_LINKS.issues, "_blank", "noopener,noreferrer")
+      }}
       onMouseDown={handleMouseDown}
       className={cn(
         "z-50 flex size-10 cursor-grab items-center justify-center rounded-full",

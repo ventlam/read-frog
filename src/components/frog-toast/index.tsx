@@ -3,14 +3,14 @@ import * as React from "react"
 import { Toaster } from "sonner"
 
 import { browser } from "#imports"
-import frogIcon from "@/assets/icons/read-frog.png?url&no-inline"
+import skimIcon from "@/assets/icons/skim-ai.png?url&no-inline"
 import { APP_NAME } from "@/utils/constants/app"
 
-const frogIconUrl = new URL(frogIcon, browser.runtime.getURL("/")).href
+const skimIconUrl = new URL(skimIcon, browser.runtime.getURL("/")).href
 
-const frogIconElement = (
+const skimIconElement = (
   <img
-    src={frogIconUrl}
+    src={skimIconUrl}
     alt="🐸"
     style={{
       maxWidth: "100%",
@@ -28,11 +28,11 @@ function FrogToast({ position = "bottom-left", toastOptions, ...props }: React.C
       position={position}
       richColors
       icons={{
-        warning: frogIconElement,
-        success: frogIconElement,
-        error: frogIconElement,
-        info: frogIconElement,
-        loading: frogIconElement,
+        warning: skimIconElement,
+        success: skimIconElement,
+        error: skimIconElement,
+        info: skimIconElement,
+        loading: skimIconElement,
       }}
       toastOptions={{
         ...toastOptions,

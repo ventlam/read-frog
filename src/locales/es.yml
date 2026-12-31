@@ -1,7 +1,6 @@
 name: Skim AI
 extName: Skim AI - Resúmenes de YouTube y búsquedas
 extDescription: "Resúmenes con IA de YouTube y búsquedas, y traducción de páginas y subtítulos. Los resúmenes usan tu propia clave de API de IA."
-uninstallSurveyUrl: https://tally.so/r/nPK6Ob
 dataTypes:
   string: Texto
   number: Número
@@ -30,17 +29,11 @@ popup:
   translateParagraph: para traducir el párrafo
   hub:
     tooltip: Traduce texto con varios modelos al mismo tiempo
-  discord:
-    tooltip: Únete a Discord para conectar con desarrolladores y obtener acceso anticipado a nuevas funciones
-  blog:
-    notification: Novedades de Skim AI
   aiSmartContext: Contexto inteligente de IA
   aiSmartContextDescription: Usa el contexto de la página web para mejorar la calidad de la traducción. Requiere un proveedor de traducción LLM.
   more:
     title: Más
     translationHub: Centro de traducción
-    joinDiscord: Unirse a Discord
-    joinWechat: Unirse al grupo de WeChat
     starGithub: Marcar con estrella en GitHub
     rateUs: Calificarnos
     ebook: Lector de libros electrónicos de terceros
@@ -595,8 +588,6 @@ options:
     personalizedPrompts:
       title: Prompts personalizados
       description: Personalizar distintos tipos de Prompts te permite ajustar tú mismo el tipo de Prompt durante la traducción. Un Prompt representa el texto que el usuario envía al LLM.
-      communityPrompts: Obtener o compartir prompts de la comunidad
-      communityPromptsUrl: https://github.com/mengxi-ream/read-frog/discussions/821
       addPrompt: Añadir Prompt
       default: Predeterminado
       importSuccess: Importación correcta
@@ -943,8 +934,6 @@ options:
           videoSummary: Resumen del video (requiere contexto inteligente de IA)
   whatsNew:
     title: Novedades
-  survey:
-    title: Mejorar subtítulos 🎁
   rateUs:
     title: Calificarnos
 side:

@@ -27,4 +27,4 @@ YouTube 视频摘要
 • 加快长视频摘要速度：合并分段窗口并支持生成期间渐进预览，减少无效重试，新增本地概要缓存，重访同一视频秒开。
 
 Skim AI 基于 Read Frog 开发，采用 GPL-3.0 开源许可。
-源码：https://github.com/ventlam/read-frog
+源码：https://github.com/ventlam/skimai

@@ -1,7 +1,6 @@
 name: Skim AI
 extName: Skim AI - YouTube要約と検索
 extDescription: AIでYouTube動画と検索結果を要約し、ウェブページと字幕を翻訳。要約機能には自分のAI APIキーを設定してください。
-uninstallSurveyUrl: https://tally.so/r/nPK6Ob
 dataTypes:
   string: テキスト
   number: 数値
@@ -30,17 +29,11 @@ popup:
   translateParagraph: 段落を翻訳
   hub:
     tooltip: 複数の翻訳モデルで同時にテキストを翻訳
-  discord:
-    tooltip: Discordに参加して開発者とつながり、新機能を先行体験しましょう
-  blog:
-    notification: Skim AI の最新情報
   aiSmartContext: AI スマートコンテキスト
   aiSmartContextDescription: ウェブページのコンテキストを使用して翻訳品質を向上させます。LLM翻訳プロバイダーが必要です。
   more:
     title: その他
     translationHub: 翻訳ハブ
-    joinDiscord: Discordに参加
-    joinWechat: WeChatグループに参加
     starGithub: Githubでスター
     rateUs: レビューを書く
     ebook: サードパーティ電子書籍リーダー
@@ -480,8 +473,6 @@ options:
     personalizedPrompts:
       title: 個人化プロンプト
       description: 異なるタイプのプロンプトをカスタマイズすることで、翻訳時にプロンプトタイプを自ら調整できます。プロンプトとは、ユーザーがLLMに送信するテキストを指します。
-      communityPrompts: コミュニティからプロンプトを取得・共有
-      communityPromptsUrl: https://github.com/mengxi-ream/read-frog/discussions/821
       addPrompt: プロンプトを追加
       default: デフォルト
       importSuccess: インポート成功
@@ -828,8 +819,6 @@ options:
           videoSummary: 動画要約（AI スマートコンテキストが必要）
   whatsNew:
     title: 新機能
-  survey:
-    title: 字幕を改善 🎁
   rateUs:
     title: レビューを書く
 side:

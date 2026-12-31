@@ -1,7 +1,6 @@
 name: Skim AI
 extName: Skim AI - YouTube özetleri ve arama
 extDescription: "YouTube ve arama sonuçları için yapay zekâ özetleri, sayfa ve altyazı çevirisi. Özetler için kendi AI API anahtarınızı kullanın."
-uninstallSurveyUrl: https://tally.so/r/nPK6Ob
 dataTypes:
   string: Metin
   number: Sayı
@@ -30,17 +29,11 @@ popup:
   translateParagraph: paragrafı çevirmek için
   hub:
     tooltip: Birden fazla çeviri modeliyle aynı anda metin çevirin
-  discord:
-    tooltip: Geliştiricilerle bağlantı kurmak ve yeni özelliklere erken erişim sağlamak için Discord'a katılın
-  blog:
-    notification: Skim AI'da yenilikler
   aiSmartContext: AI Akıllı Bağlam
   aiSmartContextDescription: Çeviri kalitesini artırmak için web sayfası bağlamını kullanır. LLM çeviri sağlayıcısı gerektirir.
   more:
     title: Daha Fazla
     translationHub: Çeviri Merkezi
-    joinDiscord: Discord'a Katıl
-    joinWechat: WeChat Grubuna Katıl
     starGithub: Github'da Yıldız Ver
     rateUs: Bizi Değerlendirin
     ebook: Üçüncü Taraf E-kitap Okuyucu
@@ -480,8 +473,6 @@ options:
     personalizedPrompts:
       title: Kişiselleştirilmiş Promptlar
       description: Farklı türde Promptları özelleştirmek, çeviri sırasında Prompt türünü kendiniz ayarlamanıza olanak tanır. Prompt, kullanıcının LLM'ye gönderdiği metni temsil eder.
-      communityPrompts: Topluluktan prompt al veya paylaş
-      communityPromptsUrl: https://github.com/mengxi-ream/read-frog/discussions/821
       addPrompt: Prompt Ekle
       default: Varsayılan
       importSuccess: İçe Aktarma Başarılı
@@ -828,8 +819,6 @@ options:
           videoSummary: Video özeti (AI Akıllı Bağlam gerektirir)
   whatsNew:
     title: Yenilikler
-  survey:
-    title: Altyazıyı Geliştir 🎁
   rateUs:
     title: Bizi Değerlendirin
 side:

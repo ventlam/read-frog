@@ -27,4 +27,4 @@ What's new (v0.1.4)
 • Sped up long-video summarization with wider caption windows, progressive previews during generation, fewer redundant retries, and local summary caching for instant revisits.
 
 Skim AI is built on Read Frog and is open source under GPL-3.0.
-Source code: https://github.com/ventlam/read-frog
+Source code: https://github.com/ventlam/skimai

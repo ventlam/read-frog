@@ -1,7 +1,7 @@
 import { IconSearch } from "@tabler/icons-react"
 import { useSetAtom } from "jotai"
 import { i18n } from "#imports"
-import readFrogLogo from "@/assets/icons/read-frog.png"
+import skimLogo from "@/assets/icons/skim-ai.png"
 import {
   InputGroup,
   InputGroupAddon,
@@ -14,6 +14,7 @@ import {
   SidebarFooter,
   SidebarHeader,
 } from "@/components/ui/base-ui/sidebar"
+import { SKIM_AI_LINKS } from "@/utils/constants/skim-ai"
 import { getCommandPaletteShortcutHint } from "@/utils/os"
 import { version } from "../../../../package.json"
 import { commandPaletteOpenAtom } from "../command-palette/atoms"
@@ -29,8 +30,8 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="group-data-[state=expanded]:px-5 group-data-[state=expanded]:pt-4 transition-all">
-        <a href="https://github.com/ventlam/read-frog" className="flex items-center gap-2">
-          <img src={readFrogLogo} alt="Logo" className="h-8 w-8 shrink-0" />
+        <a href={SKIM_AI_LINKS.repo} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
+          <img src={skimLogo} alt="" className="h-8 w-8 shrink-0" />
           <span className="text-md font-bold overflow-hidden truncate">{i18n.t("name")}</span>
           <span className="text-xs text-muted-foreground overflow-hidden truncate">
             {`v${version}`}

@@ -1,5 +1,5 @@
 import { Icon } from "@iconify/react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link, useLocation } from "react-router"
 import { i18n } from "#imports"
 import {
   SidebarGroup,
@@ -8,44 +8,28 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/base-ui/sidebar"
-import { cn } from "@/utils/styles/utils"
-import { getLastViewedSurvey, hasNewSurvey, saveLastViewedSurvey } from "@/utils/survey"
-import { AnimatedIndicator } from "./animated-indicator"
-
-const SURVEY_URL = "https://tally.so/r/kdNN5R"
+import { SKIM_AI_LINKS } from "@/utils/constants/skim-ai"
 
 export function ProductNav() {
-  const { open } = useSidebar()
-  const queryClient = useQueryClient()
-
-  const { data: lastViewedSurveyUrl } = useQuery({
-    queryKey: ["last-viewed-survey"],
-    queryFn: getLastViewedSurvey,
-  })
-
-  const handleSurveyClick = async () => {
-    await saveLastViewedSurvey(SURVEY_URL)
-    await queryClient.invalidateQueries({ queryKey: ["last-viewed-survey"] })
-  }
-
-  const showSurveyIndicator = hasNewSurvey(lastViewedSurveyUrl ?? null, SURVEY_URL)
+  const { pathname } = useLocation()
 
   return (
     <SidebarGroup>
       <SidebarGroupLabel>{i18n.t("options.sidebar.product")}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
-          <SidebarMenuItem className="relative">
-            <SidebarMenuButton
-              render={<a href={SURVEY_URL} target="_blank" rel="noopener noreferrer" onClick={handleSurveyClick} />}
-              className={cn(showSurveyIndicator && "text-primary font-semibold hover:text-primary active:text-primary")}
-            >
-              <Icon icon="tabler:message-question" />
-              <span>{i18n.t("options.survey.title")}</span>
+          <SidebarMenuItem>
+            <SidebarMenuButton render={<Link to="/welcome" />} isActive={pathname === "/welcome"}>
+              <Icon icon="tabler:book" />
+              <span>{i18n.t("popup.more.tutorial")}</span>
             </SidebarMenuButton>
-            <AnimatedIndicator show={showSurveyIndicator && open} />
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton render={<a href={SKIM_AI_LINKS.issues} target="_blank" rel="noopener noreferrer" />}>
+              <Icon icon="tabler:message-question" />
+              <span>反馈问题</span>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroupContent>

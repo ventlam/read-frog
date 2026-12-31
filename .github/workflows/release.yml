@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'ventlam/read-frog' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    if: github.repository_id == '1248759189' && github.repository_owner == 'ventlam' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -52,6 +52,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm type-check
       - run: pnpm test
+      - name: Test the bilingual listing editor offline in Chrome
+        run: node scripts/listing-browser.smoke.mjs
       - run: pnpm zip
       - run: node scripts/skim-release.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -64,8 +66,11 @@ jobs:
   store:
     needs: build
     if: inputs.mode != 'buildOnly'
+    permissions:
+      contents: read
+      statuses: write
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 35
     environment: chrome-web-store
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -82,6 +87,7 @@ jobs:
       - name: Check DraftAI and run the requested store operation
         run: node scripts/publish-cws.mjs
         env:
+          GH_TOKEN: ${{ github.token }}
           CWS_MODE: ${{ github.event_name == 'push' && 'publish' || inputs.mode }}
           CWS_CANCEL_PENDING: ${{ inputs.cancelPending }}
           CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}

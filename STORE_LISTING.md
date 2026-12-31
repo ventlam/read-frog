@@ -46,7 +46,7 @@ YouTube 视频摘要
 • 加快长视频摘要速度：合并分段窗口并支持生成期间渐进预览，减少无效重试，新增本地概要缓存，重访同一视频秒开。
 
 Skim AI 基于 Read Frog 开发，采用 GPL-3.0 开源许可。
-源码：https://github.com/ventlam/read-frog
+源码：https://github.com/ventlam/skimai
 ```
 
 ## English
@@ -91,22 +91,16 @@ What's new (v0.1.4)
 • Sped up long-video summarization with wider caption windows, progressive previews during generation, fewer redundant retries, and local summary caching for instant revisits.
 
 Skim AI is built on Read Frog and is open source under GPL-3.0.
-Source code: https://github.com/ventlam/read-frog
+Source code: https://github.com/ventlam/skimai
 ```
 
 ## 更新商店后台
 
 [Skim AI 开发者后台](https://chrome.google.com/webstore/devconsole/35ab238d-9584-4536-854d-bea0e41d8ceb/peiomhlldhfamdimabodlicfaegkldmh/edit)归属 DraftAI Inc.，条目 ID 为 `peiomhlldhfamdimabodlicfaegkldmh`。
 
-日常发版按 [发布 Skim AI](DEVELOPMENT.md#发布-skim-ai) 操作，简短更新说明随 ZIP 发布到 GitHub Release。[商店 API](https://developer.chrome.com/docs/webstore/api/reference/rest)负责上传和提审。包内的名称与简介随 ZIP 更新，后台的详细描述和截图需要单独维护。
+日常发版按[发布 Skim AI](DEVELOPMENT.md#发布-skim-ai)操作。在 Mac 上执行 `pnpm release:prepare` 后保持终端运行。GitHub Actions 使用[商店 API](https://developer.chrome.com/docs/webstore/api/reference/rest)上传草稿，本机 Chrome 把本次更新说明写入中英文详细描述，回读两种语言并核对草稿版本。工作流收到本次验证结果后提交审核。
 
-需要同步更新商店文案时，在推送版本标签前完成以下操作。
-
-1. 在 `main` 提交新版本和更新说明，手动运行 `Release Skim AI`，选择 `uploadOnly` 上传草稿。
-2. 核对两种语言的功能和版本信息，将上面的详细描述同步到 `assets/skimai/商店描述-简体中文.txt` 和 `assets/skimai/商店描述-English.txt`。如果日后只在 GitHub 维护更新说明，删除两种描述中的版本段。
-3. 在 Store listing 选择 Chinese (China) – zh-CN，粘贴中文详细描述，点击 Save draft。切换到 English，粘贴英文详细描述并保存。其他已有语言也要保持功能说明一致。
-4. 检查[各语言的元数据一致性](https://developer.chrome.com/docs/webstore/cws-dashboard-listing#ensure-consistency-between-localizations)，确认版本后点击 Submit for review，保留审核通过后自动发布。
-5. 确认后台显示审核中后，为本次提交推送对应的版本标签。工作流会跳过重复上传，补齐 GitHub Release。
+以上两份描述和 `assets/skimai/商店描述-*.txt` 是 v0.1.4 的文案样本。日常发布以后台现有内容为准，只替换「最近更新」和 “What's new” 下的项目符号列表。需要修改功能介绍、支持链接或截图时，在发布前保存到商店草稿。修改时保持[各语言的元数据一致](https://developer.chrome.com/docs/webstore/cws-dashboard-listing#ensure-consistency-between-localizations)。
 
 ## Category
 

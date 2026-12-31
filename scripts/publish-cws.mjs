@@ -3,12 +3,12 @@ import { sign } from "node:crypto"
 import { readFileSync } from "node:fs"
 import process from "node:process"
 import { setTimeout as delay } from "node:timers/promises"
+import { verifyWorkflowAccess, waitForLocalChrome } from "./listing-gate.mjs"
 import { checkRelease, compareVersions, verifyPackage } from "./skim-release.mjs"
+import { item, publisher, readNotes } from "./store-listing.mjs"
 
 const tokenUrl = "https://oauth2.googleapis.com/token"
 const storeUrl = "https://chromewebstore.googleapis.com"
-const publisher = "35ab238d-9584-4536-854d-bea0e41d8ceb"
-const item = "peiomhlldhfamdimabodlicfaegkldmh"
 const resource = `publishers/${publisher}/items/${item}`
 
 async function request(url, options) {
@@ -71,7 +71,7 @@ async function poll(read, ready, wait) {
   throw new Error("Store status did not settle within two minutes. Check the dashboard before retrying.")
 }
 
-export async function publish({ token, version, zip, mode, cancelPending = "", wait = delay }) {
+export async function publish({ token, version, zip, mode, cancelPending = "", wait = delay, verifyListing = waitForLocalChrome }) {
   if (!["dryRun", "uploadOnly", "publish"].includes(mode) || (cancelPending && mode !== "publish"))
     throw new Error("Invalid release mode or cancellation request")
   async function call(method, body) {
@@ -137,6 +137,14 @@ export async function publish({ token, version, zip, mode, cancelPending = "", w
   if (mode === "uploadOnly")
     return "UPLOADED"
 
+  await verifyListing()
+  const current = await read()
+  if (current.warned || current.takenDown || current.lastAsyncUploadState === "IN_PROGRESS"
+    || versions(current.publishedItemRevisionStatus).join() !== live.join()
+    || (current.submittedItemRevisionStatus && !["CANCELLED", "REJECTED"].includes(current.submittedItemRevisionStatus.state))) {
+    throw new Error("The store changed during listing verification. Check the draft before submitting.")
+  }
+
   const submission = await call("publish", JSON.stringify({ publishType: "DEFAULT_PUBLISH", skipReview: false, blockOnWarnings: true }))
   if (!["PENDING_REVIEW", "PUBLISHED", "PUBLISHED_TO_TESTERS"].includes(submission.state))
     throw new Error("Unexpected response to submission. Check the developer dashboard.")
@@ -148,9 +156,14 @@ export async function publish({ token, version, zip, mode, cancelPending = "", w
 async function main() {
   const { version } = JSON.parse(readFileSync("package.json", "utf8"))
   checkRelease(version, process.env.GITHUB_REF_TYPE === "tag" ? process.env.GITHUB_REF_NAME : undefined)
+  readNotes(version)
   if (process.env.CWS_PUBLISHER_ID !== publisher || process.env.CWS_EXTENSION_ID !== item)
     throw new Error("Configure the DraftAI publisher ID and Skim AI extension ID in chrome-web-store")
   const zip = readFileSync(verifyPackage(version))
+  if (process.env.GITHUB_ACTIONS === "true") {
+    verifyWorkflowAccess().read()
+    console.log("Verified repository and commit status access.")
+  }
   const token = await authenticate(process.env.CWS_SERVICE_ACCOUNT_JSON)
   const result = await publish({ token, version, zip, mode: process.env.CWS_MODE || "dryRun", cancelPending: process.env.CWS_CANCEL_PENDING })
   console.log(`Skim AI v${version} — ${result}`)

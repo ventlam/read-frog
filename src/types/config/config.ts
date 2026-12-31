@@ -86,11 +86,24 @@ const siteControlSchema = z.object({
   whitelistPatterns: z.array(z.string()),
 })
 
+const summaryModelSchema = z.object({
+  providerId: z.string().min(1).nullable(),
+  modelId: z.string().trim().min(1).max(256).nullable(),
+})
+
 // Complete config schema
 export const configSchema = z.object({
   language: languageSchema,
   providersConfig: providersConfigSchema,
   translate: translateConfigSchema,
+  videoSummary: summaryModelSchema.extend({
+    prompt: z.string().max(8000),
+    chapters: z.boolean(),
+    timestamps: z.boolean(),
+    highlights: z.boolean(),
+    translate: z.boolean(),
+  }),
+  searchSummary: summaryModelSchema,
   languageDetection: languageDetectionConfigSchema,
   tts: ttsConfigSchema,
   floatingButton: floatingButtonSchema,
@@ -103,6 +116,16 @@ export const configSchema = z.object({
   siteControl: siteControlSchema,
 }).superRefine((data, ctx) => {
   const providerIdsSet = new Set(data.providersConfig.map(p => p.id))
+
+  for (const feature of ["videoSummary", "searchSummary"] as const) {
+    const { providerId, modelId } = data[feature]
+    if (providerId === null && modelId === null)
+      continue
+    const provider = data.providersConfig.find(p => p.id === providerId)
+    if (!provider?.enabled || !isLLMProvider(provider.provider)) {
+      ctx.addIssue({ code: "custom", message: "Choose an enabled language model provider.", path: [feature, "providerId"] })
+    }
+  }
 
   for (const def of Object.values(FEATURE_PROVIDER_DEFS)) {
     const providerId = def.getProviderId(data)

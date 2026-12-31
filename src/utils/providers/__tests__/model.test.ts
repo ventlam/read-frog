@@ -185,4 +185,13 @@ describe("getModelById", () => {
     }))
     expect(openAICompatibleLanguageModelMock).toHaveBeenCalledWith("huihui-hy-mt1.5-1.8b-abliterated")
   })
+
+  it("applies the model override to only one request without changing the translation model", async () => {
+    getStorageItemMock.mockResolvedValue({ providersConfig: [createAnthropicProviderConfig()] })
+    const { getModelById } = await import("../model")
+    await getModelById("anthropic-default", "video-model")
+    await getModelById("anthropic-default", "search-model")
+    await getModelById("anthropic-default")
+    expect(anthropicLanguageModelMock.mock.calls.map(([id]) => id)).toEqual(["video-model", "search-model", "claude-haiku-4-5"])
+  })
 })

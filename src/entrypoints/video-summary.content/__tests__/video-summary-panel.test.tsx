@@ -30,9 +30,10 @@ const longSegments = Array.from({ length: 360 }, (_, i) => ({ start: i * 10, dur
 // 80 minutes: 8 windows of 10 minutes.
 const veryLongSegments = Array.from({ length: 480 }, (_, i) => ({ start: i * 10, duration: 10, text: `句${i}。` }))
 
-function renderPanel(videoId = "current") {
+function renderPanel(videoId = "current", preferences: Partial<typeof DEFAULT_CONFIG.videoSummary> = {}) {
   const onVisibilityChange = vi.fn()
-  const view = render(<VideoSummaryPanel config={DEFAULT_CONFIG} videoId={videoId} onVisibilityChange={onVisibilityChange} />)
+  const config = { ...DEFAULT_CONFIG, videoSummary: { ...DEFAULT_CONFIG.videoSummary, ...preferences } }
+  const view = render(<VideoSummaryPanel config={config} videoId={videoId} onVisibilityChange={onVisibilityChange} />)
   return { ...view, onVisibilityChange }
 }
 
@@ -45,6 +46,7 @@ describe("youTube summary panel", () => {
     vi.mocked(getLLMProvidersConfig).mockReturnValue([
       {
         id: "test-provider",
+        enabled: true,
         provider: "openai",
         baseURL: "https://api.example.com/v1",
         model: { model: "gpt-4o", isCustomModel: false, customModel: null },
@@ -455,5 +457,65 @@ describe("youTube summary panel", () => {
     await screen.findByRole("alert")
     expect(screen.queryByText("✓ 已复制")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "下载全文" })).toBeInTheDocument()
+  })
+
+  it("uses the saved video model and focus in generation, caching and follow-up questions", async () => {
+    const prefs = {
+      providerId: "test-provider", modelId: "video-pro", prompt: "核对数字 {{Title}} {{Duration}} {{Channel}} {{Transcript}} {{Transcript}}",
+      chapters: false, highlights: false, translate: false,
+    }
+    const view = renderPanel("preferences", prefs)
+    await screen.findByText(summary.tldr)
+    const payload = vi.mocked(sendMessage).mock.calls[0][1] as { schema: { required: string[], properties: Record<string, unknown> }, prompt: string }
+    expect(payload).toMatchObject({ providerId: "test-provider", modelId: "video-pro", system: expect.stringContaining("original language") })
+    expect(payload.prompt).toContain("核对数字 测试视频 1 min")
+    expect(payload.prompt).not.toContain("{{")
+    expect(payload.prompt.match(/视频字幕/g)).toHaveLength(1)
+    expect(payload.schema.required).toEqual(["tldr", "takeaways"])
+    expect(Object.keys(payload.schema.properties)).toEqual(payload.schema.required)
+    expect(screen.queryByRole("button", { name: /章节|精彩观点/ })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "提问" }))
+    vi.mocked(sendMessage).mockResolvedValueOnce({ text: "视频问答测试" } as never)
+    fireEvent.click(screen.getByText("视频的核心观点是什么？"))
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledWith("backgroundGenerateText", expect.objectContaining({ modelId: "video-pro" })))
+    view.unmount()
+    vi.clearAllMocks()
+    renderPanel("preferences", { ...prefs, prompt: "重点看风险" })
+    await screen.findByText(summary.tldr)
+    expect(sendMessage).toHaveBeenCalledWith("backgroundGenerateObject", expect.objectContaining({ prompt: expect.stringContaining("重点看风险") }))
+  })
+
+  it("keeps chapters readable without playback links when timestamps are disabled", async () => {
+    renderPanel("no-seek", { timestamps: false })
+    await screen.findByText(summary.tldr)
+    fireEvent.click(screen.getByRole("button", { name: /个章节/ }))
+    expect(screen.getByText("开篇")).toBeInTheDocument()
+    expect(screen.queryByTitle("跳转到此段落")).toBeNull()
+    expect(screen.queryByText("00:00 - 01:00")).toBeNull()
+  })
+
+  it("keeps long-video preferences through all windows, the overview and text fallback", async () => {
+    vi.mocked(fetchTranscript).mockResolvedValue(longSegments)
+    vi.mocked(sendMessage).mockImplementation((async (type: string, payload: { schemaName?: string }) => {
+      if (type === "cancelBackgroundLLMRequests")
+        return
+      if (payload.schemaName === "ChunkSummary")
+        return { object: { title: "示例", summary: "要点", quotes: ["不应传给汇总"] } }
+      if (type === "backgroundGenerateObject")
+        throw new Error("response_format json_schema is not supported")
+      return { text: JSON.stringify(summary) }
+    }) as never)
+    renderPanel("long-model", { providerId: "test-provider", modelId: "long-model", prompt: "提取风险 {{Transcript}}", highlights: false, chapters: false })
+    await screen.findByText(summary.tldr)
+    const calls = vi.mocked(sendMessage).mock.calls.filter(([name]) => name.startsWith("backgroundGenerate"))
+    expect(calls).toHaveLength(8)
+    for (const [, payload] of calls) {
+      expect(payload).toMatchObject({ modelId: "long-model", prompt: expect.stringContaining("提取风险") })
+      expect(JSON.stringify(payload)).not.toContain("不应传给汇总")
+      expect(JSON.stringify(payload)).not.toContain("highlightIndices")
+    }
+    expect(JSON.stringify(calls[0])).not.toContain("\"quotes\"")
+    expect(JSON.stringify(calls.at(-1))).not.toContain("句359")
+    expect(screen.queryByRole("button", { name: /章节|精彩观点/ })).toBeNull()
   })
 })

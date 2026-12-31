@@ -50,7 +50,7 @@ describe("llm-generate-text", () => {
       maxRetries: 0,
     })
 
-    expect(getModelByIdMock).toHaveBeenCalledWith("openai-default")
+    expect(getModelByIdMock).toHaveBeenCalledWith("openai-default", undefined)
     expect(generateTextMock).toHaveBeenCalledWith({
       model: "mock-model",
       system: "system",

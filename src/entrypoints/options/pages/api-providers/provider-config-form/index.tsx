@@ -28,6 +28,7 @@ import {
 } from "@/utils/config/helpers"
 import { buildFeatureProviderPatch } from "@/utils/constants/feature-providers"
 import { cn } from "@/utils/styles/utils"
+import { getAssignedSummaries } from "@/utils/summary-model"
 import { selectedProviderIdAtom } from "../atoms"
 import { duplicateProvider } from "../utils"
 import { APIKeyField } from "./api-key-field"
@@ -87,6 +88,11 @@ export function ProviderConfigForm() {
   }
 
   const handleDelete = async () => {
+    const assigned = getAssignedSummaries(config, providerConfig.id)
+    if (assigned.length) {
+      toast.error(`请先在「通用」中更改${assigned.join("、")}的提供商，再删除此项。`)
+      return
+    }
     const updatedAllProviders = allProvidersConfig.filter(provider => provider.id !== providerConfig.id)
 
     const unsatisfied = findFeatureMissingProvider(updatedAllProviders)

@@ -19,6 +19,7 @@ import { getAPIProvidersConfig } from "@/utils/config/helpers"
 import { FEATURE_KEYS, FEATURE_PROVIDER_DEFS, getFeatureLabelI18nKey } from "@/utils/constants/feature-providers"
 import { API_PROVIDER_ITEMS } from "@/utils/constants/providers"
 import { cn } from "@/utils/styles/utils"
+import { getAssignedSummaries } from "@/utils/summary-model"
 import { ConfigCard } from "../../components/config-card"
 import { EntityEditorLayout } from "../../components/entity-editor-layout"
 import { EntityListRail } from "../../components/entity-list-rail"
@@ -129,7 +130,8 @@ function ProviderCard({ providerConfig }: { providerConfig: APIProviderConfig })
     .filter(action => action.providerId === id)
   const isLanguageDetectionProvider = config.languageDetection.mode === "llm"
     && config.languageDetection.providerId === id
-  const totalAssigned = assignedFeatures.length + assignedCustomActions.length + (isLanguageDetectionProvider ? 1 : 0)
+  const assignedSummaries = getAssignedSummaries(config, id)
+  const totalAssigned = assignedSummaries.length + assignedFeatures.length + assignedCustomActions.length + (isLanguageDetectionProvider ? 1 : 0)
 
   const handleProviderEnabledChange = (checked: boolean) => {
     if (!checked && enabled && totalAssigned > 0) {
@@ -160,6 +162,7 @@ function ProviderCard({ providerConfig }: { providerConfig: APIProviderConfig })
             </TooltipTrigger>
             <TooltipContent>
               <ul className="list-disc list-inside marker:text-green-500">
+                {assignedSummaries.map(label => <li key={label}>{label}</li>)}
                 {assignedFeatures.map(key => (
                   <li key={key}>{i18n.t(getFeatureLabelI18nKey(key))}</li>
                 ))}

@@ -12,6 +12,7 @@ import { filterEnabledProvidersConfig, getProviderConfigById } from "@/utils/con
 import { buildFeatureProviderPatch, FEATURE_PROVIDER_DEFS, getFeatureLabelI18nKey } from "@/utils/constants/feature-providers"
 import { ConfigCard } from "../../components/config-card"
 import { SetApiKeyWarning } from "../../components/set-api-key-warning"
+import { SummaryModelField } from "../../components/summary-model-field"
 
 /** Pure API providers (e.g. DeepLX) don't require an API key */
 function needsApiKeyWarning(providerConfig: ProviderConfig | null): boolean {
@@ -116,6 +117,8 @@ export default function FeatureProvidersConfig() {
       description={i18n.t("options.general.featureProviders.description")}
     >
       <div className="space-y-4">
+        <SummaryModelField feature="videoSummary" />
+        <SummaryModelField feature="searchSummary" />
         <FeatureProviderField
           featureKey="translate"
         />

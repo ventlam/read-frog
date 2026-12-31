@@ -1,16 +1,14 @@
+import type { SummaryInput } from "../summary-settings"
 import type { Chapter, ChunkResult, SummaryData } from "../summary-utils"
 import type { TranscriptSegment } from "../transcript"
 import type { Config } from "@/types/config/config"
-import type { LLMProviderConfig } from "@/types/config/provider"
 import { useEffect, useRef, useState } from "react"
 import { copyText } from "@/utils/clipboard"
-import { getLLMProvidersConfig } from "@/utils/config/helpers"
 import { getLocalConfig } from "@/utils/config/storage"
 import { sendMessage } from "@/utils/message"
-import { resolveModelId } from "@/utils/providers/model-id"
-import { getProviderOptionsWithOverride } from "@/utils/providers/options"
-import { getOutputLanguage } from "@/utils/skim-language"
+import { resolveSummaryModel } from "@/utils/summary-model"
 import { buildVideoSummaryCacheKey, getCachedVideoSummary, setCachedVideoSummary } from "../summary-cache"
+import { excludeFields, summaryInput, videoOutputLanguage } from "../summary-settings"
 import {
   classifyLLMError,
   formatSummaryForCopy,
@@ -40,6 +38,17 @@ interface Props {
 
 type Status = "idle" | "loading" | "done" | "error" | "no-transcript"
 type Tab = "summary" | "chapters" | "highlights" | "script" | "ask"
+
+interface GenerationContext {
+  providerId: string
+  modelId: string
+  capabilityKey: string
+  outputLang: string
+  providerOptions?: import("@/types/background-generate-object").BackgroundGenerateObjectPayload["providerOptions"]
+  abortGroupId: string
+  settings: Config["videoSummary"]
+  input: SummaryInput
+}
 
 interface ProgressState {
   stage: "transcript" | "single" | "chunks" | "overview"
@@ -127,16 +136,14 @@ function getSummarySchema() {
   }
 }
 
-function getChapterPrompt(durationMin: number, outputLang: string): string {
-  return `You are Skim AI. Summarize YouTube videos into high-density, cleanly structured JSON. Always write tldr, takeaways, and chapters in ${outputLang}.
+function getChapterPrompt(durationMin: number, outputLang: string, settings: Config["videoSummary"]): string {
+  return `You are Skim AI. Summarize YouTube videos into high-density, cleanly structured JSON. Always write the summary in ${outputLang}.
 
 This is a ~${durationMin}-minute video. Preserve full informational depth — do NOT sacrifice concrete data, names, precedents, or caveats for brevity. Instead, organize them cleanly so the summary is effortless to scan.
 
 Rules:
 - tldr: Write 2-3 crisp sentences as a lead overview (speaker/topic, core judgment, and overall thesis; ~80-130 Chinese characters). Keep detailed evidence for takeaways rather than cramming everything into one block.
-- takeaways: 4-6 substantive points covering ALL major arguments, numbers, named entities, historical precedents, comparisons, and risk caveats from the video. Format every item as "**简短主题小标题**：1-2 句完整论述" (bold topic heading followed by 1-2 rich, complete sentences). Never drop concrete figures or conditions.
-- chapters: 4-6 chronological topic segments. Each has a plain timestamp range like "00:00 - 02:10" (no brackets), title, and a 1-2 sentence summary with specific details.
-- highlights: 0-6 verbatim memorable direct quotes copied from the transcript (keep the speaker's original wording rather than inventing quotes; use an empty list if none stand out).`
+- takeaways: 4-6 substantive points covering ALL major arguments, numbers, named entities, historical precedents, comparisons, and risk caveats from the video. Format every item as "**简短主题小标题**：1-2 句完整论述" (bold topic heading followed by 1-2 rich, complete sentences). Never drop concrete figures or conditions.${settings.chapters ? "\n- chapters: 4-6 chronological topic segments. Each has a plain timestamp range like 00:00 - 02:10 (no brackets), title, and a 1-2 sentence summary with specific details." : ""}${settings.highlights ? "\n- highlights: 0-6 verbatim memorable direct quotes copied from the transcript (keep the speaker's original wording rather than inventing quotes; use an empty list if none stand out)." : ""}`
 }
 
 const CHUNK_SCHEMA = {
@@ -256,12 +263,6 @@ function renderInline(text: string) {
   })
 }
 
-function findLLMProvider(config: Config): LLMProviderConfig | null {
-  const llmProviders = getLLMProvidersConfig(config.providersConfig)
-  const translateId = config.translate.providerId
-  return llmProviders.find(p => p.id === translateId) ?? llmProviders[0] ?? null
-}
-
 function getSeekSeconds(timestamp: string, maxDurationSec?: number): number | null {
   const firstPart = timestamp.split("-")[0]?.trim() ?? ""
   const sec = parseValidTimestamp(firstPart)
@@ -311,11 +312,13 @@ function ChevronIcon({ open }: { open: boolean }) {
 
 function ChaptersView({
   chapters,
+  timestamps,
   pendingRanges,
   durationMin,
   expandedActs,
   onToggle,
 }: {
+  timestamps: boolean
   chapters: (Chapter | null)[]
   pendingRanges?: string[]
   durationMin: number
@@ -366,7 +369,7 @@ function ChaptersView({
                   }}
                 >
                   <ChevronIcon open={isOpen} />
-                  <span className="skim-chapter-ts" style={{ minWidth: 70, fontSize: 11 }}>{act.timestamp}</span>
+                  <span className="skim-chapter-ts" style={{ minWidth: 70, fontSize: 11 }}>{timestamps ? act.timestamp : i + 1}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>{act.title}</div>
                     <div style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.4, marginTop: 2 }}>{act.summary}</div>
@@ -375,7 +378,7 @@ function ChaptersView({
                 </div>
                 {isOpen && act.sections && act.sections.map((s, j) => (
                   <div key={j} className="skim-chapter" style={{ paddingLeft: 36 }}>
-                    <span className="skim-chapter-ts">{s.timestamp}</span>
+                    <span className="skim-chapter-ts">{timestamps ? s.timestamp : j + 1}</span>
                     <div>
                       <div className="skim-chapter-title">{s.title}</div>
                       {s.summary && <div className="skim-chapter-sub">{s.summary}</div>}
@@ -390,7 +393,7 @@ function ChaptersView({
               const range = pendingRanges?.[i] ?? String(i + 1).padStart(2, "0")
               return (
                 <div key={i} className="skim-chapter pending">
-                  <span className="skim-chapter-ts">{range.split("-")[0].trim()}</span>
+                  <span className="skim-chapter-ts">{timestamps ? range.split("-")[0].trim() : i + 1}</span>
                   <div>
                     <div className="skim-chapter-title">
                       第
@@ -399,14 +402,14 @@ function ChaptersView({
                       {" "}
                       段整理中…
                     </div>
-                    <div className="skim-chapter-sub">{range}</div>
+                    {timestamps && <div className="skim-chapter-sub">{range}</div>}
                   </div>
                 </div>
               )
             }
             const isOpen = expandedActs[i] ?? false
             const hasDetail = Boolean(c.keyPoints && c.keyPoints.length > 0)
-            const chapterSeekable = getSeekSeconds(c.timestamp || "", maxDurationSec) !== null
+            const chapterSeekable = timestamps && getSeekSeconds(c.timestamp || "", maxDurationSec) !== null
             return (
               <div key={i} style={{ borderBottom: "1px solid var(--line-soft)" }}>
                 <div className="skim-chapter" onClick={() => hasDetail && onToggle(i)} style={{ cursor: hasDetail ? "pointer" : "default", borderBottom: "none", opacity: c.failed ? 0.65 : 1 }}>
@@ -421,7 +424,7 @@ function ChaptersView({
                     style={{ cursor: chapterSeekable ? "pointer" : "default" }}
                     title={chapterSeekable ? "跳转到此段落" : undefined}
                   >
-                    {c.timestamp || String(i + 1).padStart(2, "0")}
+                    {(timestamps && c.timestamp) || String(i + 1).padStart(2, "0")}
                   </span>
                   <div>
                     <div className="skim-chapter-title">
@@ -436,7 +439,7 @@ function ChaptersView({
                     {c.keyPoints.map((kp, j) => {
                       const ts = typeof kp === "string" ? null : kp.timestamp
                       const text = typeof kp === "string" ? kp : kp.text
-                      const kpSeekable = Boolean(ts && getSeekSeconds(ts, maxDurationSec) !== null)
+                      const kpSeekable = timestamps && Boolean(ts && getSeekSeconds(ts, maxDurationSec) !== null)
                       return (
                         <div key={j} style={{ fontSize: 12.5, color: "var(--ink-soft)", lineHeight: 1.55, padding: "5px 0", borderTop: j ? "1px solid var(--line-soft)" : "none", display: "flex", gap: 8, alignItems: "baseline" }}>
                           {ts && kpSeekable && (
@@ -464,6 +467,7 @@ function ChaptersView({
 }
 
 export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props) {
+  const [settings, setSettings] = useState(config.videoSummary)
   const [data, setData] = useState<SummaryData | null>(null)
   const [status, setStatus] = useState<Status>("idle")
   const [tab, setTab] = useState<Tab>("summary")
@@ -538,17 +542,11 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
         }
 
         const effectiveConfig = latestStoredConfig ?? config
-        const effectiveOutputLang = getOutputLanguage(effectiveConfig)
-        const provider = findLLMProvider(effectiveConfig)
-        const providerId = provider?.id ?? null
-        const modelId = provider?.model ? (resolveModelId(provider.model) ?? "") : ""
-        const baseURL = provider && "baseURL" in provider && typeof provider.baseURL === "string"
-          ? provider.baseURL
-          : ""
-        const providerOptions = provider
-          ? getProviderOptionsWithOverride(modelId, provider.provider, provider.providerOptions)
-          : undefined
-        const capabilityKey = providerId ? buildCapabilityKey(providerId, baseURL, modelId) : ""
+        const prefs = effectiveConfig.videoSummary
+        setSettings(prefs)
+        setTab(current => (current === "chapters" && !prefs.chapters) || (current === "highlights" && !prefs.highlights) ? "summary" : current)
+        const effectiveOutputLang = videoOutputLanguage(effectiveConfig)
+        const chosen = resolveSummaryModel(effectiveConfig, "videoSummary")
 
         const title = getVideoTitle()
         const fullTranscript = transcriptToText(segments)
@@ -561,14 +559,23 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
         const dur = estimateDuration(segments)
         setDurationMin(dur)
 
-        if (!providerId)
+        if (!chosen)
           throw new Error("请先在 Skim AI 设置中配置 AI 服务。你仍可查看和复制字幕全文。")
 
+        const { provider, request } = chosen
+        const { providerId, modelId, providerOptions } = request
+        const baseURL = provider.baseURL ?? ""
+        const capabilityKey = buildCapabilityKey(providerId, baseURL, modelId)
+        const channel = prefs.prompt.includes("{{Channel}}")
+          ? document.querySelector("ytd-watch-metadata #owner #channel-name a, #upload-info #channel-name a")?.textContent?.trim() ?? ""
+          : ""
+        const input = { title, duration: dur, channel, template: prefs.prompt }
         const timedText = timedTranscript(segments)
         const cacheKey = buildVideoSummaryCacheKey({
           videoId,
           title,
           timedTranscript: timedText,
+          preferences: JSON.stringify([prefs.prompt, channel, prefs.chapters, prefs.timestamps, prefs.highlights, prefs.translate]),
           outputLang: effectiveOutputLang,
           providerId,
           baseURL,
@@ -590,7 +597,10 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
         activeAbortGroupRef.current = abortGroupId
 
         const useSinglePass = dur <= SINGLE_PASS_MAX_DURATION_MIN && timedText.length <= SINGLE_PASS_MAX_TIMED_CHARS
-        const ctx = {
+        const ctx: GenerationContext = {
+          settings: prefs,
+          input,
+          modelId,
           providerId,
           capabilityKey,
           outputLang: effectiveOutputLang,
@@ -601,14 +611,14 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
         let outcome: { summary: SummaryData, cacheable: boolean }
         if (useSinglePass) {
           try {
-            outcome = await singlePassGenerate(ctx, title, transcriptForModel(timedText), dur)
+            outcome = await singlePassGenerate(ctx, transcriptForModel(timedText), dur)
           }
           catch (err) {
             if (gen !== genRef.current)
               throw err
             const classified = classifyLLMError(err)
             if (classified.kind === "context-length" || classified.kind === "length-truncated") {
-              outcome = await mapReduceGenerate(ctx, title, segments, dur)
+              outcome = await mapReduceGenerate(ctx, segments, dur)
             }
             else {
               throw err
@@ -616,19 +626,24 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
           }
         }
         else {
-          outcome = await mapReduceGenerate(ctx, title, segments, dur)
+          outcome = await mapReduceGenerate(ctx, segments, dur)
         }
 
         if (gen !== genRef.current)
           return
         activeAbortGroupRef.current = null
-        setData(outcome.summary)
+        const visible = {
+          ...outcome.summary,
+          chapters: prefs.chapters ? outcome.summary.chapters : [],
+          highlights: prefs.highlights ? outcome.summary.highlights : [],
+        }
+        setData(visible)
         setPartialChapters([])
         setChunkRanges([])
         setStatus("done")
 
         if (outcome.cacheable) {
-          void setCachedVideoSummary(cacheKey, outcome.summary)
+          void setCachedVideoSummary(cacheKey, visible)
         }
       }
       catch (err) {
@@ -645,12 +660,7 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
     }
 
     async function generateJson<T>(
-      ctx: {
-        providerId: string
-        capabilityKey: string
-        providerOptions?: Record<string, Record<string, any>>
-        abortGroupId: string
-      },
+      ctx: GenerationContext,
       req: {
         schemaName: string
         schemaDescription?: string
@@ -670,6 +680,7 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
           throw new Error("cancelled")
         const textResp = await sendMessage("backgroundGenerateText", {
           providerId: ctx.providerId,
+          modelId: ctx.modelId,
           system: `${req.system}\n\nReturn ONLY valid JSON.`,
           prompt: `${req.prompt}\n\nReturn JSON: ${req.example}`,
           temperature: req.temperature,
@@ -690,6 +701,7 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
       try {
         const resp = await sendMessage("backgroundGenerateObject", {
           providerId: ctx.providerId,
+          modelId: ctx.modelId,
           schemaName: req.schemaName,
           schemaDescription: req.schemaDescription,
           schema: req.schema,
@@ -739,28 +751,27 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
     }
 
     async function singlePassGenerate(
-      ctx: {
-        providerId: string
-        capabilityKey: string
-        outputLang: string
-        providerOptions?: Record<string, Record<string, any>>
-        abortGroupId: string
-      },
-      title: string,
+      ctx: GenerationContext,
       transcript: string,
       dur: number,
     ): Promise<{ summary: SummaryData, cacheable: boolean }> {
       setProgress({ stage: "single", succeeded: 0, failed: 0, total: 1 })
       setLoadingText("正在生成视频摘要…")
-      const schema = getSummarySchema()
-      const system = getChapterPrompt(dur, ctx.outputLang)
+      const { chapters, highlights } = ctx.settings
+      const schema = excludeFields(getSummarySchema(), [chapters ? "" : "chapters", highlights ? "" : "highlights"])
+      const system = getChapterPrompt(dur, ctx.outputLang, ctx.settings)
       const summary = await generateJson<SummaryData>(ctx, {
         schemaName: "VideoSummary",
         schemaDescription: "Structured summary of a YouTube video",
         schema,
         system,
-        prompt: `Title: ${title}\n\nTranscript (each line starts with a [mm:ss] timestamp):\n${transcript}\n\nIMPORTANT: Write tldr, takeaways, and chapters in ${ctx.outputLang}. Keep highlights faithful to the transcript.`,
-        example: `{"tldr":"2-3 crisp lead sentences","takeaways":["**主题小标题**：完整细节论述","**主题小标题**：完整细节论述"],"chapters":[{"timestamp":"00:00 - 03:20","title":"...","summary":"..."}],"highlights":["exact quote"]}`,
+        prompt: `${summaryInput(ctx.input, transcript)}\n\nIMPORTANT: Write the summary in ${ctx.outputLang}.`,
+        example: JSON.stringify({
+          tldr: "2-3 crisp lead sentences",
+          takeaways: ["**Topic**: details"],
+          ...(chapters && { chapters: [{ timestamp: "00:00 - 03:20", title: "...", summary: "..." }] }),
+          ...(highlights && { highlights: ["exact quote"] }),
+        }),
         temperature: 0.3,
         maxOutputTokens: MAX_OUTPUT_TOKENS_SINGLE_PASS,
         timeoutMs: TIMEOUT_MS_SINGLE_PASS,
@@ -772,14 +783,7 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
     // Map: every fixed window of the transcript is summarized on its own, so the whole video is read.
     // Reduce: the overview sees only the per-window outlines, which are short and cover start to end.
     async function mapReduceGenerate(
-      ctx: {
-        providerId: string
-        capabilityKey: string
-        outputLang: string
-        providerOptions?: Record<string, Record<string, any>>
-        abortGroupId: string
-      },
-      title: string,
+      ctx: GenerationContext,
       rawSegments: TranscriptSegment[],
       dur: number,
     ): Promise<{ summary: SummaryData, cacheable: boolean }> {
@@ -852,16 +856,15 @@ export function VideoSummaryPanel({ config, videoId, onVisibilityChange }: Props
             try {
               const chunkResult = await generateJson<ChunkResult>(ctx, {
                 schemaName: "ChunkSummary",
-                schema: CHUNK_SCHEMA,
+                schema: ctx.settings.highlights ? CHUNK_SCHEMA : excludeFields(CHUNK_SCHEMA, ["quotes"]),
                 system: `You are Skim AI. You are summarizing part ${i + 1} of ${chunks.length} of a ${dur}-minute video. Write title, summary, and keyPoints in ${ctx.outputLang}.
 
 Rules:
 - title: a short descriptive title for this part.
 - summary: ONE crisp sentence capturing the gist of this part.
-- keyPoints: 3-4 substantive findings. Each MUST have a plain timestamp like "02:30" or "1:05:30" (no brackets) copied from the nearest marker in the transcript, and ONE complete sentence preserving specific names, numbers, examples, or caveats.
-- quotes: 0-2 verbatim direct quotes copied from this part of the transcript (keep the speaker's original words; use an empty list if none stand out).`,
-                prompt: `Video: ${title}\nPart ${i + 1}/${chunks.length} (${range})\n\nTranscript:\n${chunk.text}\n\nIMPORTANT: Write title, summary, and keyPoints in ${ctx.outputLang}.`,
-                example: `{"title":"...","summary":"1 sentence","keyPoints":[{"timestamp":"02:30","text":"substantive finding"}],"quotes":["exact words"]}`,
+- keyPoints: 3-4 substantive findings. Each MUST have a plain timestamp like "02:30" or "1:05:30" (no brackets) copied from the nearest marker in the transcript, and ONE complete sentence preserving specific names, numbers, examples, or caveats.${ctx.settings.highlights ? "\n- quotes: 0-2 verbatim direct quotes copied from this part of the transcript. Use an empty list if none stand out." : ""}`,
+                prompt: `Part ${i + 1}/${chunks.length} (${range})\n\n${summaryInput(ctx.input, chunk.text)}\n\nIMPORTANT: Write title, summary, and keyPoints in ${ctx.outputLang}.`,
+                example: JSON.stringify({ title: "...", summary: "1 sentence", keyPoints: [{ timestamp: "02:30", text: "substantive finding" }], ...(ctx.settings.highlights && { quotes: ["exact words"] }) }),
                 temperature: 0.3,
                 maxOutputTokens: MAX_OUTPUT_TOKENS_CHUNK,
                 timeoutMs: TIMEOUT_MS_CHUNK,
@@ -971,7 +974,7 @@ Rules:
             }
       })
 
-      const candidateQuotes = normalizedResults.flatMap(r => r?.quotes || []).filter(Boolean)
+      const candidateQuotes = ctx.settings.highlights ? normalizedResults.flatMap(r => r?.quotes || []).filter(Boolean) : []
       const maxQuotesToPick = Math.min(6, candidateQuotes.length)
 
       setPartialChapters(chapters)
@@ -994,15 +997,14 @@ Rules:
       try {
         const overview = await generateJson<{ tldr: string, takeaways: string[], highlights: string[] }>(ctx, {
           schemaName: "VideoOverview",
-          schema: getOverviewSchema(candidateQuotes.length > 0),
+          schema: candidateQuotes.length ? getOverviewSchema(true) : excludeFields(getOverviewSchema(false), ["highlightIndices"]),
           system: `You are Skim AI. You are given a chronological outline of a ${dur}-minute video from start to end. Write tldr and takeaways in ${ctx.outputLang}.
 
 Preserve full informational depth while making the overview effortless to scan:
 - tldr: Write 2-3 crisp sentences as a lead overview — who/what, core thesis, and headline conclusion (~80-140 Chinese characters). Keep detailed arguments in takeaways.
-- takeaways: 6-8 substantive points spanning beginning, middle, and end in video order. Format every item as "**简短主题小标题**：1-2 句完整论述" (bold topic heading followed by 1-2 rich sentences) preserving key names, numbers, examples, and caveats.
-- highlightIndices: ${candidateQuotes.length > 0 ? `Pick up to ${maxQuotesToPick} 1-based index numbers from the numbered candidate quotes, spread across the video. Never invent quotes.` : "Return [] since there are no candidate quotes."}`,
-          prompt: `Video: ${title}\n\nOutline (${chapters.length} parts covering 00:00 - ${formatTimestamp(chunks[chunks.length - 1].end)}):\n${outline}\n\nNumbered candidate quotes:\n${numberedQuotes || "(none)"}\n\nIMPORTANT: Write tldr and takeaways in ${ctx.outputLang}.`,
-          example: `{"tldr":"2-3 crisp lead sentences","takeaways":["**主题小标题**：完整细节论述"],"highlightIndices":[1,2]}`,
+- takeaways: 6-8 substantive points spanning beginning, middle, and end in video order. Format every item as "**简短主题小标题**：1-2 句完整论述" (bold topic heading followed by 1-2 rich sentences) preserving key names, numbers, examples, and caveats.${candidateQuotes.length ? `\n- highlightIndices: Pick up to ${maxQuotesToPick} 1-based indices from the candidate quotes across the video.` : ""}`,
+          prompt: `${summaryInput(ctx.input, outline, `Outline (${chapters.length} parts covering 00:00 - ${formatTimestamp(chunks[chunks.length - 1].end)})`)}${numberedQuotes ? `\n\nNumbered candidate quotes:\n${numberedQuotes}` : ""}\n\nIMPORTANT: Write tldr and takeaways in ${ctx.outputLang}.`,
+          example: JSON.stringify({ tldr: "2-3 crisp lead sentences", takeaways: ["**Topic**: details"], ...(candidateQuotes.length && { highlightIndices: [1] }) }),
           temperature: 0.3,
           maxOutputTokens: MAX_OUTPUT_TOKENS_OVERVIEW,
           timeoutMs: TIMEOUT_MS_OVERVIEW,
@@ -1114,40 +1116,39 @@ Preserve full informational depth while making the overview effortless to scan:
       const latestConfig = (await getLocalConfig().catch(() => null)) ?? config
       if (currentAskSession !== askSessionRef.current)
         return
-      const provider = findLLMProvider(latestConfig)
-      if (!provider)
+      const chosen = resolveSummaryModel(latestConfig, "videoSummary")
+      if (!chosen) {
+        setMessages(m => [...m, { role: "ai", text: "请先配置视频摘要模型。" }])
         return
-      const effectiveOutputLang = getOutputLanguage(latestConfig)
-      const modelId = resolveModelId(provider.model) ?? ""
-      const providerOptions = getProviderOptionsWithOverride(modelId, provider.provider, provider.providerOptions)
+      }
+      const effectiveOutputLang = videoOutputLanguage(latestConfig)
       const askGroupId = `vs-ask-${videoId}-${currentAskSession}-${Date.now()}`
       cancelAbortGroup(askAbortGroupRef)
       askAbortGroupRef.current = askGroupId
 
       try {
         const resp = await sendMessage("backgroundGenerateText", {
-          providerId: provider.id,
+          ...chosen.request,
           system: `You are Skim AI. Answer questions about this video. Always respond in ${effectiveOutputLang}.\n\nTranscript:\n${transcriptForModel(transcriptText)}\n\nConversation:\n${history}`,
           prompt: userMsg,
           temperature: 0.3,
-          ...(providerOptions && { providerOptions }),
           timeoutMs: TIMEOUT_MS_OVERVIEW,
           abortGroupId: askGroupId,
         })
-        if (askAbortGroupRef.current === askGroupId)
-          askAbortGroupRef.current = null
-        if (currentAskSession !== askSessionRef.current)
+        if (askAbortGroupRef.current !== askGroupId || currentAskSession !== askSessionRef.current)
           return
+        if (!resp.text?.trim())
+          throw new Error("Empty video answer")
+        askAbortGroupRef.current = null
         setMessages(m => [...m, { role: "ai", text: resp.text }])
         setTimeout(() => {
           scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight)
         }, 50)
       }
       catch (err) {
-        if (askAbortGroupRef.current === askGroupId)
-          askAbortGroupRef.current = null
-        if (currentAskSession !== askSessionRef.current)
+        if (askAbortGroupRef.current !== askGroupId || currentAskSession !== askSessionRef.current)
           return
+        askAbortGroupRef.current = null
         const classified = classifyLLMError(err)
         if (classified.kind === "cancelled")
           return
@@ -1163,8 +1164,8 @@ Preserve full informational depth while making the overview effortless to scan:
 
   const tabs: { id: Tab, label: string, badge?: number }[] = [
     { id: "summary", label: "概要" },
-    { id: "chapters", label: "章节", badge: chapterBadgeCount },
-    { id: "highlights", label: "精彩观点", badge: data?.highlights.length },
+    ...(settings.chapters ? [{ id: "chapters" as const, label: "章节", badge: chapterBadgeCount }] : []),
+    ...(settings.highlights ? [{ id: "highlights" as const, label: "精彩观点", badge: data?.highlights.length }] : []),
     { id: "script", label: "字幕全文" },
     { id: "ask", label: "提问" },
   ]
@@ -1250,7 +1251,7 @@ Preserve full informational depth while making the overview effortless to scan:
                 </div>
                 <div className="skim-preview-list">
                   {readyPartialChapters.map((c, i) => {
-                    const seekable = getSeekSeconds(c.timestamp || "", maxDurationSec) !== null
+                    const seekable = settings.timestamps && settings.chapters && getSeekSeconds(c.timestamp || "", maxDurationSec) !== null
                     const startLabel = (c.timestamp || "00:00").split("-")[0].trim()
                     return (
                       <div key={`${c.timestamp}-${i}`} className="skim-preview-item">
@@ -1276,6 +1277,7 @@ Preserve full informational depth while making the overview effortless to scan:
 
             {tab === "chapters" && partialChapters.length > 0 && (
               <ChaptersView
+                timestamps={settings.timestamps}
                 chapters={partialChapters}
                 pendingRanges={chunkRanges}
                 durationMin={durationMin}
@@ -1329,11 +1331,13 @@ Preserve full informational depth while making the overview effortless to scan:
             )}
 
             <div className="skim-actions">
-              <button className="skim-btn accent" onClick={() => setTab("chapters")}>
-                {data.chapters.length}
-                {" "}
-                个章节 →
-              </button>
+              {settings.chapters && data.chapters.length > 0 && (
+                <button className="skim-btn accent" onClick={() => setTab("chapters")}>
+                  {data.chapters.length}
+                  {" "}
+                  个章节 →
+                </button>
+              )}
               <button
                 className="skim-btn"
                 onClick={() => {
@@ -1353,7 +1357,7 @@ Preserve full informational depth while making the overview effortless to scan:
 
         {/* Chapters */}
         {status === "done" && tab === "chapters" && data && (
-          <ChaptersView chapters={data.chapters} durationMin={durationMin} onToggle={i => setExpandedActs(s => ({ ...s, [i]: !s[i] }))} expandedActs={expandedActs} />
+          <ChaptersView timestamps={settings.timestamps} chapters={data.chapters} durationMin={durationMin} onToggle={i => setExpandedActs(s => ({ ...s, [i]: !s[i] }))} expandedActs={expandedActs} />
         )}
 
         {/* Highlights */}

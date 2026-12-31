@@ -60,7 +60,7 @@ const CREATE_AI_MAPPER = {
   "huggingface": createHuggingFace,
 } as const
 
-async function getLanguageModelById(providerId: string) {
+export async function getModelById(providerId: string, modelOverride?: string) {
   const config = await storage.getItem<Config>(`local:${CONFIG_STORAGE_KEY}`)
   if (!config) {
     throw new Error("Config not found")
@@ -71,6 +71,9 @@ async function getLanguageModelById(providerId: string) {
   if (!providerConfig) {
     throw new Error(`Provider ${providerId} not found`)
   }
+
+  if (modelOverride !== undefined && !providerConfig.enabled)
+    throw new Error("Summary provider disabled")
 
   const headers = getProviderHeadersWithOverride(providerConfig.provider, providerConfig.headers)
   const providerSpecificSettings = "providerSpecificSettings" in providerConfig
@@ -93,15 +96,11 @@ async function getLanguageModelById(providerId: string) {
         ...(headers && { headers }),
       })
 
-  const modelId = resolveModelId(providerConfig.model)
+  const modelId = modelOverride?.trim() ?? resolveModelId(providerConfig.model)
 
   if (!modelId) {
     throw new Error("Model is undefined")
   }
 
   return provider.languageModel(modelId)
-}
-
-export async function getModelById(providerId: string) {
-  return getLanguageModelById(providerId)
 }

@@ -7,7 +7,7 @@ Skim AI summarizes YouTube videos and search results, translates webpages and su
 ## Get started
 
 1. Install Skim AI and pin it to your browser toolbar.
-2. Open **Options → API providers** (选项 → API 提供商). Enable your provider, enter an API key from its developer console, and choose a model. The extension uses the translation model for summaries when it is an LLM. Otherwise it uses the first configured LLM.
+2. Open **Options → API providers** (选项 → API 提供商). Enable your provider, enter an API key from its developer console, and choose a model. Under **General** (通用), select a provider and optional model ID separately for video and search summaries. Auto mode uses the web translation model if it is an LLM or the first enabled LLM otherwise.
 3. Open a YouTube video with captions. The panel shows key points, chapters and a transcript. Select a chapter timestamp to play that part of the video. You can read completed sections while a long summary is still in progress.
 
 On Google, Bing or DuckDuckGo, check the cited results alongside the summary. To translate a webpage, choose the target language and translation service in the popup. Free translation services work without an AI key.

@@ -2,17 +2,10 @@ import type { ReactNode } from "react"
 import type { SearchResult } from "../search-engines"
 import type { Config } from "@/types/config/config"
 import { useEffect, useRef, useState } from "react"
-import { getLLMProvidersConfig } from "@/utils/config/helpers"
+import { getLocalConfig } from "@/utils/config/storage"
 import { sendMessage } from "@/utils/message"
 import { getOutputLanguage } from "@/utils/skim-language"
-
-function findLLMProviderId(config: Config): string | null {
-  const llmProviders = getLLMProvidersConfig(config.providersConfig)
-  const translateId = config.translate.providerId
-  if (llmProviders.some(p => p.id === translateId))
-    return translateId
-  return llmProviders[0]?.id ?? null
-}
+import { resolveSummaryModel } from "@/utils/summary-model"
 
 interface SummaryPanelProps {
   query: string
@@ -30,12 +23,14 @@ interface SearchAnswer {
 
 const SEARCH_SCHEMA = {
   type: "object" as const,
+  additionalProperties: false,
   properties: {
     summary: { type: "string", description: "2-3 sentence overview answering the query" },
     findings: {
       type: "array",
       items: {
         type: "object",
+        additionalProperties: false,
         properties: {
           point: { type: "string", description: "A key finding, 1-2 sentences" },
           sources: { type: "array", items: { type: "number" }, description: "Source numbers like [1, 3]" },
@@ -76,19 +71,11 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
   const [messages, setMessages] = useState<{ role: string, text: string }[]>([])
   const [input, setInput] = useState("")
   const requestedRef = useRef(false)
-  const outputLang = getOutputLanguage(config)
 
   useEffect(() => {
     if (requestedRef.current || !query || results.length === 0)
       return
     requestedRef.current = true
-
-    const providerId = findLLMProviderId(config)
-    if (!providerId) {
-      setStatus("error")
-      setErrorMsg("请先在 Skim AI 设置中配置 AI 服务。")
-      return
-    }
 
     setStatus("loading")
 
@@ -96,10 +83,18 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
       .map((r, i) => `[${i + 1}] ${r.title}\n${r.snippet}`)
       .join("\n\n")
 
-    async function run(providerId: string) {
+    async function run() {
+      const latest = (await getLocalConfig().catch(() => null)) ?? config
+      const chosen = resolveSummaryModel(latest, "searchSummary")
+      if (!chosen) {
+        setStatus("error")
+        setErrorMsg("请先在 Skim AI 设置中配置搜索摘要模型。")
+        return
+      }
+      const outputLang = getOutputLanguage(latest)
       try {
         const resp = await sendMessage("backgroundGenerateObject", {
-          providerId,
+          ...chosen.request,
           schemaName: "SearchSummary",
           schemaDescription: "Structured summary of search results",
           schema: SEARCH_SCHEMA,
@@ -113,7 +108,7 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
       catch {
         try {
           const textResp = await sendMessage("backgroundGenerateText", {
-            providerId,
+            ...chosen.request,
             system: `You are Skim AI. Return ONLY valid JSON. Respond in ${outputLang}.`,
             prompt: `Synthesize these search results for "${query}" as JSON:\n{"summary":"2-3 sentences","findings":[{"point":"finding","sources":[1,2]}]}\n\nResults:\n${context}`,
             temperature: 0.3,
@@ -129,26 +124,32 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
       }
     }
 
-    void run(providerId)
-  }, [query, results, config, outputLang])
+    void run()
+  }, [query, results, config])
 
   const handleAsk = (q: string) => {
-    const providerId = findLLMProviderId(config)
-    if (!providerId || !q.trim())
+    if (!q.trim())
       return
 
     const userMsg = q.trim()
     setMessages(m => [...m, { role: "user", text: userMsg }])
     setInput("")
 
-    async function run(providerId: string) {
+    async function run() {
+      const latest = (await getLocalConfig().catch(() => null)) ?? config
+      const chosen = resolveSummaryModel(latest, "searchSummary")
+      if (!chosen) {
+        setMessages(m => [...m, { role: "ai", text: "请先配置搜索摘要模型。" }])
+        return
+      }
+      const outputLang = getOutputLanguage(latest)
       try {
         const context = results
           .map((r, i) => `[${i + 1}] ${r.title}: ${r.snippet}`)
           .join("\n")
 
         const response = await sendMessage("backgroundGenerateText", {
-          providerId,
+          ...chosen.request,
           system: `You are Skim AI, an AI search assistant. Answer based on these search results:\n${context}\n\nUse [1], [2] etc to cite sources. Always respond in ${outputLang}.`,
           prompt: userMsg,
           temperature: 0.3,
@@ -160,7 +161,7 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
       }
     }
 
-    void run(providerId)
+    void run()
   }
 
   const tabs: { id: Tab, label: string }[] = [

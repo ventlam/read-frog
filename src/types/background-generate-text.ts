@@ -2,6 +2,7 @@ import type { JSONValue } from "ai"
 
 export interface BackgroundGenerateTextPayload {
   providerId: string
+  modelId?: string
   system?: string
   prompt: string
   temperature?: number

@@ -12,11 +12,11 @@ import { formatBackgroundLLMError } from "./llm-error"
 export async function runGenerateTextInBackground(
   payload: BackgroundGenerateTextPayload,
 ): Promise<BackgroundGenerateTextResponse> {
-  const { providerId, abortGroupId, timeoutMs, ...generateTextParams } = payload
+  const { providerId, modelId, abortGroupId, timeoutMs, ...generateTextParams } = payload
   const abortHandle = createManagedAbortHandle(abortGroupId, timeoutMs)
 
   try {
-    const model = await getModelById(providerId)
+    const model = await getModelById(providerId, modelId)
 
     const { text } = await generateText({
       ...generateTextParams,

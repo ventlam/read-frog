@@ -1,21 +1,24 @@
-import { useState } from "react"
+import { useAtom } from "jotai"
+import { toast } from "sonner"
+import { configFieldsAtomMap } from "@/utils/atoms/config"
 
 const TOGGLES = [
   { id: "chapters", label: "章节大纲", desc: "自动识别并划分章节。" },
   { id: "timestamps", label: "时间戳跳转", desc: "点击时间戳跳转播放。" },
-  { id: "highlights", label: "精彩观点", desc: "提取值得记录的原话。" },
-  { id: "translate", label: "翻译成目标语言", desc: "生成摘要后翻译。" },
+  { id: "highlights", label: "精彩观点", desc: "提取字幕中的精彩摘录。" },
+  { id: "translate", label: "翻译成目标语言", desc: "开启后用目标语言生成摘要，关闭后沿用字幕语言。" },
 ] as const
 
 export function ExtractionToggles() {
-  const [state, setState] = useState<Record<string, boolean>>({
-    chapters: true,
-    timestamps: true,
-    highlights: true,
-    translate: false,
-  })
-
-  const toggle = (id: string) => setState(s => ({ ...s, [id]: !s[id] }))
+  const [state, setState] = useAtom(configFieldsAtomMap.videoSummary)
+  const toggle = async (id: typeof TOGGLES[number]["id"]) => {
+    try {
+      await setState({ [id]: !state[id] })
+    }
+    catch {
+      toast.error("开关保存失败，请重试。")
+    }
+  }
 
   return (
     <div className="rounded-xl border bg-card p-4">
@@ -35,8 +38,9 @@ export function ExtractionToggles() {
             <button
               type="button"
               role="switch"
+              aria-label={t.label}
               aria-checked={state[t.id]}
-              onClick={() => toggle(t.id)}
+              onClick={() => void toggle(t.id)}
               className={`relative mt-0.5 h-[18px] w-[32px] shrink-0 rounded-full transition-colors ${
                 state[t.id] ? "bg-emerald-800" : "bg-muted-foreground/30"
               }`}

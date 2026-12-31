@@ -36,6 +36,7 @@ export function buildVideoSummaryCacheKey(params: {
   videoId: string
   title: string
   timedTranscript: string
+  preferences?: string
   outputLang: string
   providerId: string
   baseURL: string
@@ -51,6 +52,7 @@ export function buildVideoSummaryCacheKey(params: {
     params.providerId,
     params.baseURL,
     params.modelId,
+    params.preferences ?? "",
   )
 }
 

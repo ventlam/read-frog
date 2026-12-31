@@ -1,37 +1,7 @@
 const EXAMPLES = [
-  {
-    label: "带引用的研究回答",
-    body: `Using the provided web search results, write a comprehensive reply to the given query.
-Cite results using [[number](URL)] notation after the reference.
-If the query is a company name, use only contents of [1].
-Keep answers short and easy to understand.
-Finally, give all references as:
-- [number] : [TITLE](URL)
-
-Use markdown for clear, easy-to-read formatting.`,
-  },
-  {
-    label: "三点概要",
-    body: "Summarize the content below in 3 bullet points.",
-  },
-  {
-    label: "关键结论",
-    body: "What are the key takeaways from the content below?",
-  },
-  {
-    label: "核心内容提取",
-    body: "Extract the gist of the content below.",
-  },
-  {
-    label: "精彩观点模板",
-    body: `Your output should use the following template:
-#### Summary
-#### Highlights
-- [Emoji] Bulletpoint
-
-Summarise the text in up to seven concise bullet points, starting with a short highlight. Choose an appropriate emoji per bullet.
-Use the text above: {{Title}} {{Transcript}}`,
-  },
+  { label: "访谈与观点", body: "区分主持人的提问和嘉宾的回答。先写核心判断，再列出支持这一判断的证据、适用条件和反例。" },
+  { label: "财经与数据", body: "保留数字、币种、日期和比较基准。分开列出已经发生的事实、讲者的预测以及可能改变结论的风险。" },
+  { label: "教程与操作", body: "按照实际操作顺序梳理步骤，每一步写清前提条件、操作方法和验证结果的办法。" },
 ]
 
 export function ExamplePrompts() {

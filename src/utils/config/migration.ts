@@ -8,27 +8,28 @@ import { ConfigVersionTooNewError } from "./errors"
 
 export const LATEST_SCHEMA_VERSION = CONFIG_SCHEMA_VERSION
 
-const MIGRATION_FILENAME_RE = /v\d+-to-v(\d+)\.ts$/
+const MIGRATION_FILENAME_RE = /\/v(\d+)-to-v(\d+)\.ts$/
 
-/**
- * Loads migration scripts from the "migration-scripts" directory and runs them sequentially to migrate the configuration
- * from the original schema version to the latest schema version.
- * modules : key: ./migration-scripts/v*-to-v*.ts value: migrate function
- * migrationScripts : key: version number value: migrate function
- */
-const modules = import.meta.glob<MigrationFunction>(["./migration-scripts/v*-to-v*.ts"], { eager: true, import: "migrate" })
-export const migrationScripts: Record<number, MigrationFunction> = Object.fromEntries(
-  Object.entries(
-    modules,
-  ).map(([path, migrate]) => {
+export function registerMigrations(modules: Record<string, MigrationFunction>, latest: number) {
+  const scripts: Record<number, MigrationFunction> = {}
+  for (const [path, migrate] of Object.entries(modules)) {
     const match = path.match(MIGRATION_FILENAME_RE)
-    if (!match) {
-      throw new Error(`Invalid migration filename: ${path}`)
-    }
-    const version = Number(match[1])
-    return [version, migrate]
-  }),
-)
+    if (!match || Number(match[1]) + 1 !== Number(match[2]) || Number(match[1]) < 1 || Number(match[2]) > latest)
+      throw new Error(`Invalid migration step: ${path}`)
+    const target = Number(match[2])
+    if (scripts[target])
+      throw new Error(`Duplicate migration to version ${target}`)
+    scripts[target] = migrate
+  }
+  for (let target = 2; target <= latest; target++) {
+    if (!scripts[target])
+      throw new Error(`Missing migration to version ${target}`)
+  }
+  return scripts
+}
+
+const modules = import.meta.glob<MigrationFunction>(["./migration-scripts/v*-to-v*.ts"], { eager: true, import: "migrate" })
+export const migrationScripts = registerMigrations(modules, CONFIG_SCHEMA_VERSION)
 
 logger.log("Loaded migration modules:", migrationScripts)
 

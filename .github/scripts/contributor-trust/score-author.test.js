@@ -5,7 +5,8 @@ import { computeContributorScore, getTrustBucket } from "./score-author.js"
 
 function createBaseInput() {
   return {
-    accountCreated: "2020-01-01T00:00:00Z",
+    // Keep the account in the 36–83 month scoring bracket as the test suite ages.
+    accountCreated: new Date(Date.now() - 5 * 365 * 24 * 60 * 60 * 1000).toISOString(),
     commitsInRepo: 0,
     contributionCount: 0,
     followers: 0,

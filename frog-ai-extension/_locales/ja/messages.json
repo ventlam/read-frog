@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "AIでYouTube動画と検索結果を要約し、ウェブページと字幕を翻訳。要約機能には自分のAI APIキーを設定してください。"
   },
-  "uninstallSurveyUrl": {
-    "message": "https://tally.so/r/nPK6Ob"
-  },
   "dataTypes_string": {
     "message": "テキスト"
   },
@@ -80,12 +77,6 @@
   "popup_hub_tooltip": {
     "message": "複数の翻訳モデルで同時にテキストを翻訳"
   },
-  "popup_discord_tooltip": {
-    "message": "Discordに参加して開発者とつながり、新機能を先行体験しましょう"
-  },
-  "popup_blog_notification": {
-    "message": "Skim AI の最新情報"
-  },
   "popup_aiSmartContext": {
     "message": "AI スマートコンテキスト"
   },
@@ -97,12 +88,6 @@
   },
   "popup_more_translationHub": {
     "message": "翻訳ハブ"
-  },
-  "popup_more_joinDiscord": {
-    "message": "Discordに参加"
-  },
-  "popup_more_joinWechat": {
-    "message": "WeChatグループに参加"
   },
   "popup_more_starGithub": {
     "message": "Githubでスター"
@@ -1148,12 +1133,6 @@
   "options_translation_personalizedPrompts_description": {
     "message": "異なるタイプのプロンプトをカスタマイズすることで、翻訳時にプロンプトタイプを自ら調整できます。プロンプトとは、ユーザーがLLMに送信するテキストを指します。"
   },
-  "options_translation_personalizedPrompts_communityPrompts": {
-    "message": "コミュニティからプロンプトを取得・共有"
-  },
-  "options_translation_personalizedPrompts_communityPromptsUrl": {
-    "message": "https://github.com/mengxi-ream/read-frog/discussions/821"
-  },
   "options_translation_personalizedPrompts_addPrompt": {
     "message": "プロンプトを追加"
   },
@@ -1966,9 +1945,6 @@
   },
   "options_whatsNew_title": {
     "message": "新機能"
-  },
-  "options_survey_title": {
-    "message": "字幕を改善 🎁"
   },
   "options_rateUs_title": {
     "message": "レビューを書く"

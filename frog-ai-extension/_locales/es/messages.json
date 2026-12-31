@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "Resúmenes con IA de YouTube y búsquedas, y traducción de páginas y subtítulos. Los resúmenes usan tu propia clave de API de IA."
   },
-  "uninstallSurveyUrl": {
-    "message": "https://tally.so/r/nPK6Ob"
-  },
   "dataTypes_string": {
     "message": "Texto"
   },
@@ -80,12 +77,6 @@
   "popup_hub_tooltip": {
     "message": "Traduce texto con varios modelos al mismo tiempo"
   },
-  "popup_discord_tooltip": {
-    "message": "Únete a Discord para conectar con desarrolladores y obtener acceso anticipado a nuevas funciones"
-  },
-  "popup_blog_notification": {
-    "message": "Novedades de Skim AI"
-  },
   "popup_aiSmartContext": {
     "message": "Contexto inteligente de IA"
   },
@@ -97,12 +88,6 @@
   },
   "popup_more_translationHub": {
     "message": "Centro de traducción"
-  },
-  "popup_more_joinDiscord": {
-    "message": "Unirse a Discord"
-  },
-  "popup_more_joinWechat": {
-    "message": "Unirse al grupo de WeChat"
   },
   "popup_more_starGithub": {
     "message": "Marcar con estrella en GitHub"
@@ -1241,12 +1226,6 @@
   "options_translation_personalizedPrompts_description": {
     "message": "Personalizar distintos tipos de Prompts te permite ajustar tú mismo el tipo de Prompt durante la traducción. Un Prompt representa el texto que el usuario envía al LLM."
   },
-  "options_translation_personalizedPrompts_communityPrompts": {
-    "message": "Obtener o compartir prompts de la comunidad"
-  },
-  "options_translation_personalizedPrompts_communityPromptsUrl": {
-    "message": "https://github.com/mengxi-ream/read-frog/discussions/821"
-  },
   "options_translation_personalizedPrompts_addPrompt": {
     "message": "Añadir Prompt"
   },
@@ -2059,9 +2038,6 @@
   },
   "options_whatsNew_title": {
     "message": "Novedades"
-  },
-  "options_survey_title": {
-    "message": "Mejorar subtítulos 🎁"
   },
   "options_rateUs_title": {
     "message": "Calificarnos"

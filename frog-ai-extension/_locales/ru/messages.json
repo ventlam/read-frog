@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "ИИ-сводки YouTube и поиска, перевод веб-страниц и субтитров. Для сводок нужен ваш API-ключ ИИ."
   },
-  "uninstallSurveyUrl": {
-    "message": "https://tally.so/r/nPK6Ob"
-  },
   "dataTypes_string": {
     "message": "Текст"
   },
@@ -80,12 +77,6 @@
   "popup_hub_tooltip": {
     "message": "Переводите текст несколькими моделями одновременно"
   },
-  "popup_discord_tooltip": {
-    "message": "Присоединяйтесь к Discord, чтобы связаться с разработчиками и получить ранний доступ к новым функциям"
-  },
-  "popup_blog_notification": {
-    "message": "Что нового в Skim AI"
-  },
   "popup_aiSmartContext": {
     "message": "Умный контекст ИИ"
   },
@@ -97,12 +88,6 @@
   },
   "popup_more_translationHub": {
     "message": "Центр переводов"
-  },
-  "popup_more_joinDiscord": {
-    "message": "Присоединиться к Discord"
-  },
-  "popup_more_joinWechat": {
-    "message": "Присоединиться к группе WeChat"
   },
   "popup_more_starGithub": {
     "message": "Поставить звезду на Github"
@@ -1148,12 +1133,6 @@
   "options_translation_personalizedPrompts_description": {
     "message": "Настройка различных типов промптов позволяет вам самостоятельно изменять тип промпта во время перевода. Промпт — это текст, который пользователь отправляет LLM."
   },
-  "options_translation_personalizedPrompts_communityPrompts": {
-    "message": "Получайте или делитесь промптами с сообществом"
-  },
-  "options_translation_personalizedPrompts_communityPromptsUrl": {
-    "message": "https://github.com/mengxi-ream/read-frog/discussions/821"
-  },
   "options_translation_personalizedPrompts_addPrompt": {
     "message": "Добавить промпт"
   },
@@ -1966,9 +1945,6 @@
   },
   "options_whatsNew_title": {
     "message": "Что нового"
-  },
-  "options_survey_title": {
-    "message": "Улучшить субтитры 🎁"
   },
   "options_rateUs_title": {
     "message": "Оцените нас"

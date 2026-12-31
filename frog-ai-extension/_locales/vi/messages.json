@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "Tóm tắt YouTube và kết quả tìm kiếm bằng AI, dịch trang web và phụ đề. Dùng khóa API AI của bạn để tóm tắt."
   },
-  "uninstallSurveyUrl": {
-    "message": "https://tally.so/r/nPK6Ob"
-  },
   "dataTypes_string": {
     "message": "Văn bản"
   },
@@ -80,12 +77,6 @@
   "popup_hub_tooltip": {
     "message": "Dịch văn bản với nhiều mô hình đồng thời"
   },
-  "popup_discord_tooltip": {
-    "message": "Tham gia Discord để kết nối với các nhà phát triển và truy cập sớm các tính năng mới"
-  },
-  "popup_blog_notification": {
-    "message": "Có gì mới trong Skim AI"
-  },
   "popup_aiSmartContext": {
     "message": "Ngữ cảnh thông minh AI"
   },
@@ -97,12 +88,6 @@
   },
   "popup_more_translationHub": {
     "message": "Trung tâm Dịch thuật"
-  },
-  "popup_more_joinDiscord": {
-    "message": "Tham gia Discord"
-  },
-  "popup_more_joinWechat": {
-    "message": "Tham gia nhóm WeChat"
   },
   "popup_more_starGithub": {
     "message": "Đánh dấu sao trên Github"
@@ -1148,12 +1133,6 @@
   "options_translation_personalizedPrompts_description": {
     "message": "Tùy chỉnh các loại Prompt khác nhau cho phép bạn tự điều chỉnh loại Prompt trong quá trình dịch. Prompt là văn bản mà người dùng gửi cho LLM."
   },
-  "options_translation_personalizedPrompts_communityPrompts": {
-    "message": "Nhận hoặc chia sẻ prompt từ cộng đồng"
-  },
-  "options_translation_personalizedPrompts_communityPromptsUrl": {
-    "message": "https://github.com/mengxi-ream/read-frog/discussions/821"
-  },
   "options_translation_personalizedPrompts_addPrompt": {
     "message": "Thêm Prompt"
   },
@@ -1966,9 +1945,6 @@
   },
   "options_whatsNew_title": {
     "message": "Có gì mới"
-  },
-  "options_survey_title": {
-    "message": "Cải thiện phụ đề 🎁"
   },
   "options_rateUs_title": {
     "message": "Đánh giá chúng tôi"

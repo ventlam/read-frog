@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "YouTube ve arama sonuçları için yapay zekâ özetleri, sayfa ve altyazı çevirisi. Özetler için kendi AI API anahtarınızı kullanın."
   },
-  "uninstallSurveyUrl": {
-    "message": "https://tally.so/r/nPK6Ob"
-  },
   "dataTypes_string": {
     "message": "Metin"
   },
@@ -80,12 +77,6 @@
   "popup_hub_tooltip": {
     "message": "Birden fazla çeviri modeliyle aynı anda metin çevirin"
   },
-  "popup_discord_tooltip": {
-    "message": "Geliştiricilerle bağlantı kurmak ve yeni özelliklere erken erişim sağlamak için Discord'a katılın"
-  },
-  "popup_blog_notification": {
-    "message": "Skim AI'da yenilikler"
-  },
   "popup_aiSmartContext": {
     "message": "AI Akıllı Bağlam"
   },
@@ -97,12 +88,6 @@
   },
   "popup_more_translationHub": {
     "message": "Çeviri Merkezi"
-  },
-  "popup_more_joinDiscord": {
-    "message": "Discord'a Katıl"
-  },
-  "popup_more_joinWechat": {
-    "message": "WeChat Grubuna Katıl"
   },
   "popup_more_starGithub": {
     "message": "Github'da Yıldız Ver"
@@ -1148,12 +1133,6 @@
   "options_translation_personalizedPrompts_description": {
     "message": "Farklı türde Promptları özelleştirmek, çeviri sırasında Prompt türünü kendiniz ayarlamanıza olanak tanır. Prompt, kullanıcının LLM'ye gönderdiği metni temsil eder."
   },
-  "options_translation_personalizedPrompts_communityPrompts": {
-    "message": "Topluluktan prompt al veya paylaş"
-  },
-  "options_translation_personalizedPrompts_communityPromptsUrl": {
-    "message": "https://github.com/mengxi-ream/read-frog/discussions/821"
-  },
   "options_translation_personalizedPrompts_addPrompt": {
     "message": "Prompt Ekle"
   },
@@ -1966,9 +1945,6 @@
   },
   "options_whatsNew_title": {
     "message": "Yenilikler"
-  },
-  "options_survey_title": {
-    "message": "Altyazıyı Geliştir 🎁"
   },
   "options_rateUs_title": {
     "message": "Bizi Değerlendirin"

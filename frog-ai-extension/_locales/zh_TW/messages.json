@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "AI 總結 YouTube 影片和搜尋結果，並翻譯網頁與字幕。摘要功能需設定自己的 AI API 金鑰。"
   },
-  "uninstallSurveyUrl": {
-    "message": "https://tally.so/r/3E9XDL"
-  },
   "dataTypes_string": {
     "message": "文字"
   },
@@ -80,12 +77,6 @@
   "popup_hub_tooltip": {
     "message": "一次性調用多個翻譯模型翻譯文本"
   },
-  "popup_discord_tooltip": {
-    "message": "加入 Discord 與開發者交流，搶先體驗新功能"
-  },
-  "popup_blog_notification": {
-    "message": "Skim AI 更新動態"
-  },
   "popup_aiSmartContext": {
     "message": "AI 智慧上下文"
   },
@@ -97,12 +88,6 @@
   },
   "popup_more_translationHub": {
     "message": "翻譯中心"
-  },
-  "popup_more_joinDiscord": {
-    "message": "加入 Discord"
-  },
-  "popup_more_joinWechat": {
-    "message": "加入微信群"
   },
   "popup_more_starGithub": {
     "message": "Github 加星"
@@ -1148,12 +1133,6 @@
   "options_translation_personalizedPrompts_description": {
     "message": "自訂不同類型的 Prompt，可以在翻譯時自行調整 Prompt 類型。Prompt 表示以用戶身份發送給 LLM 的文字。"
   },
-  "options_translation_personalizedPrompts_communityPrompts": {
-    "message": "獲取或分享社區 Prompt"
-  },
-  "options_translation_personalizedPrompts_communityPromptsUrl": {
-    "message": "https://github.com/mengxi-ream/read-frog/discussions/820"
-  },
   "options_translation_personalizedPrompts_addPrompt": {
     "message": "添加 Prompt"
   },
@@ -1966,9 +1945,6 @@
   },
   "options_whatsNew_title": {
     "message": "最近更新"
-  },
-  "options_survey_title": {
-    "message": "改進字幕 🎁"
   },
   "options_rateUs_title": {
     "message": "好評支持"

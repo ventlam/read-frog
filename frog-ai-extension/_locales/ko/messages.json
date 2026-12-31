@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "AI로 YouTube 동영상과 검색 결과를 요약하고 웹페이지와 자막을 번역합니다. 요약 기능에는 본인의 AI API 키가 필요합니다."
   },
-  "uninstallSurveyUrl": {
-    "message": "https://tally.so/r/nPK6Ob"
-  },
   "dataTypes_string": {
     "message": "텍스트"
   },
@@ -80,12 +77,6 @@
   "popup_hub_tooltip": {
     "message": "여러 번역 모델로 동시에 텍스트 번역"
   },
-  "popup_discord_tooltip": {
-    "message": "Discord에 참여하여 개발자와 소통하고 새 기능을 먼저 체험하세요"
-  },
-  "popup_blog_notification": {
-    "message": "Skim AI의 새로운 소식"
-  },
   "popup_aiSmartContext": {
     "message": "AI 스마트 컨텍스트"
   },
@@ -97,12 +88,6 @@
   },
   "popup_more_translationHub": {
     "message": "번역 허브"
-  },
-  "popup_more_joinDiscord": {
-    "message": "Discord 참여"
-  },
-  "popup_more_joinWechat": {
-    "message": "WeChat 그룹 참여"
   },
   "popup_more_starGithub": {
     "message": "Github에서 스타"
@@ -1148,12 +1133,6 @@
   "options_translation_personalizedPrompts_description": {
     "message": "다양한 유형의 프롬프트를 사용자 정의하여, 번역 시 프롬프트 유형을 직접 조정할 수 있습니다. 프롬프트는 사용자가 LLM에게 보내는 텍스트를 나타내며."
   },
-  "options_translation_personalizedPrompts_communityPrompts": {
-    "message": "커뮤니티에서 프롬프트 가져오기 또는 공유"
-  },
-  "options_translation_personalizedPrompts_communityPromptsUrl": {
-    "message": "https://github.com/mengxi-ream/read-frog/discussions/821"
-  },
   "options_translation_personalizedPrompts_addPrompt": {
     "message": "프롬프트 추가"
   },
@@ -1966,9 +1945,6 @@
   },
   "options_whatsNew_title": {
     "message": "새로운 기능"
-  },
-  "options_survey_title": {
-    "message": "자막 개선하기 🎁"
   },
   "options_rateUs_title": {
     "message": "리뷰 남기기"

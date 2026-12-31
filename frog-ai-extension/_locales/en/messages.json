@@ -8,9 +8,6 @@
   "extDescription": {
     "message": "AI summaries of YouTube videos and search results, plus webpage and subtitle translation. Summaries use your own AI API key."
   },
-  "uninstallSurveyUrl": {
-    "message": "https://tally.so/r/nPK6Ob"
-  },
   "dataTypes_string": {
     "message": "Text"
   },
@@ -80,12 +77,6 @@
   "popup_hub_tooltip": {
     "message": "Translate text with multiple models simultaneously"
   },
-  "popup_discord_tooltip": {
-    "message": "Join Discord to connect with developers and get early access to new features"
-  },
-  "popup_blog_notification": {
-    "message": "What's new in Skim AI"
-  },
   "popup_aiSmartContext": {
     "message": "AI Smart Context"
   },
@@ -97,12 +88,6 @@
   },
   "popup_more_translationHub": {
     "message": "Translation Hub"
-  },
-  "popup_more_joinDiscord": {
-    "message": "Join Discord"
-  },
-  "popup_more_joinWechat": {
-    "message": "Join WeChat Group"
   },
   "popup_more_starGithub": {
     "message": "Star on Github"
@@ -1241,12 +1226,6 @@
   "options_translation_personalizedPrompts_description": {
     "message": "Customizing different types of Prompts allows you to adjust the Prompt type yourself during translation. A Prompt represents the text that the user sends to the LLM."
   },
-  "options_translation_personalizedPrompts_communityPrompts": {
-    "message": "Get or share prompts from community"
-  },
-  "options_translation_personalizedPrompts_communityPromptsUrl": {
-    "message": "https://github.com/mengxi-ream/read-frog/discussions/821"
-  },
   "options_translation_personalizedPrompts_addPrompt": {
     "message": "Add Prompt"
   },
@@ -2059,9 +2038,6 @@
   },
   "options_whatsNew_title": {
     "message": "What's New"
-  },
-  "options_survey_title": {
-    "message": "Improve Subtitle 🎁"
   },
   "options_rateUs_title": {
     "message": "Rate Us"

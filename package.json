@@ -2,7 +2,7 @@
   "name": "@skim-ai/extension",
   "displayName": "Skim AI",
   "type": "module",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "packageManager": "pnpm@10.33.4",
   "description": "AI-enhanced browsing: search summaries, YouTube insights, and translation",

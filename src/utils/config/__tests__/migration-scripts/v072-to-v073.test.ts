@@ -9,10 +9,12 @@ describe("v072-to-v073", () => {
     const previous = structuredClone(DEFAULT_CONFIG)
     previous.translate.providerId = "google-default"
     const { videoSummary, searchSummary, ...legacy } = previous
-    const upgraded = configSchema.parse(migrate(legacy))
-    expect(upgraded).toEqual({ ...legacy, videoSummary, searchSummary })
-    expect(resolveSummaryModel(upgraded, "videoSummary")?.request.providerId).toBe("google-default")
-    expect(resolveSummaryModel(upgraded, "searchSummary")?.request.providerId).toBe("google-default")
+    const { enabled: _enabled, ...v73SearchSummary } = searchSummary
+    const upgraded = migrate(legacy)
+    expect(upgraded).toEqual({ ...legacy, videoSummary, searchSummary: v73SearchSummary })
+    const validated = configSchema.parse({ ...upgraded, searchSummary })
+    expect(resolveSummaryModel(validated, "videoSummary")?.request.providerId).toBe("google-default")
+    expect(resolveSummaryModel(validated, "searchSummary")?.request.providerId).toBe("google-default")
     upgraded.videoSummary.prompt = "保留数字"
     expect(migrate(upgraded)).toEqual(upgraded)
   })

@@ -1,22 +1,27 @@
-import type { SearchEngineConfig } from "./search-engines"
+import type { SearchEngineConfig, SearchResult } from "./search-engines"
 import type { Config } from "@/types/config/config"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { SummaryPanel } from "./components/summary-panel"
 import { extractSearchQuery, extractSearchResults } from "./search-engines"
 
 interface AppProps {
   config: Config
   engineConfig: SearchEngineConfig
+  onVisibilityChange?: (visible: boolean) => void
 }
 
-export default function App({ config, engineConfig }: AppProps) {
+export default function App({ config, engineConfig, onVisibilityChange }: AppProps) {
   const [query, setQuery] = useState<string | null>(null)
-  const [results, setResults] = useState<{ title: string, snippet: string }[]>([])
+  const [results, setResults] = useState<SearchResult[]>([])
+  const onVisibilityChangeRef = useRef(onVisibilityChange)
+  onVisibilityChangeRef.current = onVisibilityChange
 
   useEffect(() => {
     const q = extractSearchQuery(engineConfig)
-    if (!q)
+    if (!q) {
+      onVisibilityChangeRef.current?.(false)
       return
+    }
 
     setQuery(q)
 
@@ -39,7 +44,13 @@ export default function App({ config, engineConfig }: AppProps) {
     return () => observer.disconnect()
   }, [engineConfig])
 
-  if (!query || results.length === 0)
+  const visible = Boolean(query && results.length > 0)
+
+  useEffect(() => {
+    onVisibilityChangeRef.current?.(visible)
+  }, [visible])
+
+  if (!visible || !query)
     return null
 
   return <SummaryPanel query={query} results={results} config={config} />

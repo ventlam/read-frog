@@ -5,7 +5,7 @@ import { PageLayout } from "../components/page-layout"
 
 const destinations = [
   { title: "看视频", description: "打开有字幕的 YouTube 视频，在播放器右侧看概要。点章节时间戳，可回到原片核对细节。", action: "打开 YouTube", href: "https://www.youtube.com/", icon: IconBrandYoutube },
-  { title: "查资料", description: "在 Google 输入一个问题，读完搜索摘要，再打开感兴趣的来源查看原文。", action: "打开 Google", href: "https://www.google.com/", icon: IconSearch },
+  { title: "查资料", description: "如需在 Google、Bing 或 DuckDuckGo 搜索页显示 AI 摘要，可在通用设置中手动开启。", action: "去开启", href: "/", icon: IconSearch },
   { title: "翻译网页", description: "打开普通网页，点击工具栏上的 Skim AI，选择目标语言和翻译服务。使用免费翻译服务可跳过模型配置。", action: "翻译设置", href: "/translation", icon: IconLanguage },
 ]
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import type { SearchResult } from "../search-engines"
 import type { Config } from "@/types/config/config"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { getLocalConfig } from "@/utils/config/storage"
 import { sendMessage } from "@/utils/message"
 import { getOutputLanguage } from "@/utils/skim-language"
@@ -70,14 +70,16 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
   const [tab, setTab] = useState<Tab>("answer")
   const [messages, setMessages] = useState<{ role: string, text: string }[]>([])
   const [input, setInput] = useState("")
-  const requestedRef = useRef(false)
+  const [copied, setCopied] = useState(false)
+  const [requestNonce, setRequestNonce] = useState(0)
 
   useEffect(() => {
-    if (requestedRef.current || !query || results.length === 0)
+    if (!query || results.length === 0)
       return
-    requestedRef.current = true
 
+    let cancelled = false
     setStatus("loading")
+    setErrorMsg("")
 
     const context = results
       .map((r, i) => `[${i + 1}] ${r.title}\n${r.snippet}`)
@@ -87,8 +89,10 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
       const latest = (await getLocalConfig().catch(() => null)) ?? config
       const chosen = resolveSummaryModel(latest, "searchSummary")
       if (!chosen) {
-        setStatus("error")
-        setErrorMsg("请先在 Skim AI 设置中配置搜索摘要模型。")
+        if (!cancelled) {
+          setStatus("error")
+          setErrorMsg("请先在 Skim AI 设置中配置搜索摘要模型。")
+        }
         return
       }
       const outputLang = getOutputLanguage(latest)
@@ -102,8 +106,10 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
           prompt: `Query: "${query}"\n\nSearch Results:\n${context}\n\nIMPORTANT: Respond in ${outputLang}.`,
           temperature: 0.3,
         })
-        setAnswer(resp.object as unknown as SearchAnswer)
-        setStatus("done")
+        if (!cancelled) {
+          setAnswer(resp.object as unknown as SearchAnswer)
+          setStatus("done")
+        }
       }
       catch {
         try {
@@ -114,18 +120,41 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
             temperature: 0.3,
           })
           const parsed = JSON.parse(textResp.text.replace(/^[^{]*/, "").replace(/[^}]*$/, ""))
-          setAnswer(parsed)
-          setStatus("done")
+          if (!cancelled) {
+            setAnswer(parsed)
+            setStatus("done")
+          }
         }
         catch (err) {
-          setErrorMsg(err instanceof Error ? err.message : "生成摘要失败，请重试。")
-          setStatus("error")
+          if (!cancelled) {
+            setErrorMsg(err instanceof Error ? err.message : "生成摘要失败，请重试。")
+            setStatus("error")
+          }
         }
       }
     }
 
     void run()
-  }, [query, results, config])
+    return () => {
+      cancelled = true
+    }
+  }, [query, results, config, requestNonce])
+
+  const handleRegenerate = () => {
+    setAnswer(null)
+    setCopied(false)
+    setRequestNonce(n => n + 1)
+  }
+
+  const handleCopy = () => {
+    if (!answer)
+      return
+    const text = `${answer.summary}\n\n${answer.findings.map(f => `- ${f.point} [${f.sources.join(",")}]`).join("\n")}`
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true)
+      window.setTimeout(setCopied, 1600, false)
+    }).catch(() => {})
+  }
 
   const handleAsk = (q: string) => {
     if (!q.trim())
@@ -175,7 +204,14 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
     const className = extraClassName ? `skim-cite ${extraClassName}` : "skim-cite"
     if (result?.url) {
       return (
-        <a key={key} className={className} href={result.url} title={result.title}>
+        <a
+          key={key}
+          className={className}
+          href={result.url}
+          title={result.title}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           {sourceNumber}
         </a>
       )
@@ -187,7 +223,7 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
     <div className="skim-panel">
       {/* Header */}
       <div className="skim-header">
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="skim-header-brand">
           <span className="skim-wordmark">
             <SkimMark size={19} color="var(--brand)" />
             <span>Skim AI</span>
@@ -201,6 +237,7 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
         {tabs.map(t => (
           <button
             key={t.id}
+            type="button"
             className={`skim-tab ${tab === t.id ? "active" : ""}`}
             onClick={() => setTab(t.id)}
           >
@@ -219,53 +256,41 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
         )}
 
         {status === "error" && (
-          <div className="skim-error">{errorMsg}</div>
+          <div className="skim-error">
+            <div>{errorMsg}</div>
+            <button type="button" className="skim-btn" onClick={handleRegenerate}>
+              重试
+            </button>
+          </div>
         )}
 
         {status === "done" && tab === "answer" && answer && (
           <>
             <div className="skim-label">搜索概要</div>
-            <div style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--ink)", marginBottom: 14 }}>
+            <p className="skim-summary-text">
               {parseCitations(answer.summary, renderCitation)}
-            </div>
+            </p>
 
             {answer.findings.length > 0 && (
-              <>
+              <div className="skim-findings-section">
                 <div className="skim-label">主要发现</div>
-                {answer.findings.map((f, i) => (
-                  <div key={i} className="skim-pick">
-                    <div className="skim-pick-desc">
-                      {parseCitations(f.point, renderCitation)}
-                      {f.sources.map(s => (
-                        renderCitation(s, `finding-${i}-${s}`, "offset")
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </>
+                <ul className="skim-findings-list">
+                  {answer.findings.map((f, i) => (
+                    <li key={i} className="skim-finding">
+                      <span className="skim-finding-dot" aria-hidden="true" />
+                      <div className="skim-pick-desc">
+                        {parseCitations(f.point, renderCitation)}
+                        {f.sources.length > 0 && (
+                          <span className="skim-cite-group">
+                            {f.sources.map(s => renderCitation(s, `finding-${i}-${s}`))}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
-
-            <div className="skim-actions">
-              <button
-                className="skim-btn"
-                onClick={() => {
-                  const text = `${answer.summary}\n\n${answer.findings.map(f => `- ${f.point} [${f.sources.join(",")}]`).join("\n")}`
-                  void navigator.clipboard.writeText(text)
-                }}
-              >
-                复制
-              </button>
-              <button
-                className="skim-btn ghost"
-                onClick={() => {
-                  requestedRef.current = false
-                  setAnswer(null)
-                  setStatus("idle")
-                }}
-              >
-                重新生成
-              </button>
-            </div>
           </>
         )}
 
@@ -282,17 +307,21 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
                   <span className="skim-cite source-index">{i + 1}</span>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="skim-source-title">{r.title}</div>
-                    <div className="skim-source-site">
-                      {r.snippet.slice(0, 80)}
-                      ...
-                    </div>
+                    <div className="skim-source-site">{r.snippet}</div>
                   </div>
                 </>
               )
 
               if (r.url) {
                 return (
-                  <a key={i} className="skim-source" href={r.url} title={r.title}>
+                  <a
+                    key={i}
+                    className="skim-source"
+                    href={r.url}
+                    title={r.title}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     {content}
                   </a>
                 )
@@ -314,7 +343,7 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
                       `关于“${query}”，哪个来源最可靠？`,
                       `总结各方的共同观点`,
                     ].map(q => (
-                      <button key={q} className="skim-followup" onClick={() => handleAsk(q)}>
+                      <button key={q} type="button" className="skim-followup" onClick={() => handleAsk(q)}>
                         {q}
                       </button>
                     ))}
@@ -353,11 +382,13 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
               placeholder="继续询问搜索内容…"
             />
             <button
+              type="button"
               className="skim-composer-send"
+              aria-label="发送"
               onClick={() => handleAsk(input)}
               disabled={!input.trim()}
             >
-              <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 19V5M5 12l7-7 7 7" />
               </svg>
             </button>
@@ -367,14 +398,26 @@ export function SummaryPanel({ query, results, config }: SummaryPanelProps) {
 
       {/* Footer */}
       <div className="skim-foot">
-        <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="var(--muted-soft)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.5 5.5l2.8 2.8M15.7 15.7l2.8 2.8M5.5 18.5l2.8-2.8M15.7 8.3l2.8-2.8" />
-        </svg>
-        <span>
-          {results.length}
-          {" "}
-          个来源
+        <span className="skim-foot-meta">
+          <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.5 5.5l2.8 2.8M15.7 15.7l2.8 2.8M5.5 18.5l2.8-2.8M15.7 8.3l2.8-2.8" />
+          </svg>
+          <span>
+            {results.length}
+            {" "}
+            个来源
+          </span>
         </span>
+        {status === "done" && answer && (
+          <span className="skim-foot-actions">
+            <button type="button" className="skim-btn" onClick={handleCopy}>
+              {copied ? "已复制" : "复制"}
+            </button>
+            <button type="button" className="skim-btn ghost" onClick={handleRegenerate}>
+              重新生成
+            </button>
+          </span>
+        )}
       </div>
     </div>
   )

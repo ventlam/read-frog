@@ -103,7 +103,9 @@ export const configSchema = z.object({
     highlights: z.boolean(),
     translate: z.boolean(),
   }),
-  searchSummary: summaryModelSchema,
+  searchSummary: summaryModelSchema.extend({
+    enabled: z.boolean(),
+  }),
   languageDetection: languageDetectionConfigSchema,
   tts: ttsConfigSchema,
   floatingButton: floatingButtonSchema,
